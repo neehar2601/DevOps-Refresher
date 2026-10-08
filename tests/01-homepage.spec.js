@@ -55,17 +55,23 @@ test.describe('1 – Homepage', () => {
     await expect(link).toContainText('Open Security Hub');
   });
 
-  test('Live badges visible for Git, Docker, Networking, Linux, Security', async ({ page }) => {
+  test('Kubernetes card links to kubernetes hub', async ({ page }) => {
+    const link = page.locator('a[href*="kubernetes_index.html"]').first();
+    await expect(link).toBeVisible();
+    await expect(link).toContainText('Open Kubernetes Hub');
+  });
+
+  test('Live badges visible for Git, Docker, Networking, Linux, Security, Kubernetes', async ({ page }) => {
     const liveBadges = page.locator('span:has-text("Live")');
-    await expect(liveBadges).toHaveCount(5);
+    await expect(liveBadges).toHaveCount(6);
   });
 
   test('"Coming soon" cards show toast on click', async ({ page }) => {
     const toast = page.locator('#toast');
-    // Click Kubernetes card (first "coming soon")
-    await page.locator('h3:has-text("Kubernetes")').click();
+    // Click Cloud Providers card (coming soon)
+    await page.locator('h3:has-text("Cloud Providers")').click();
     await expect(toast).toBeVisible({ timeout: 3000 });
-    await expect(toast).toContainText('Kubernetes');
+    await expect(toast).toContainText('Cloud Providers');
   });
 
   test('Footer is visible', async ({ page }) => {

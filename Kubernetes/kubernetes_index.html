@@ -1,0 +1,1558 @@
+<!DOCTYPE html>
+<html lang="en" class="dark scroll-smooth">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kubernetes (K8s) Hub: Fundamentals, Architecture & Orchestration | DevOps Learning Hub</title>
+  <meta name="description"
+    content="Master Kubernetes fundamentals, why container orchestration is required, deployment evolution, control plane vs. worker node architecture, core primitives (Pods, Deployments, Services), and interactive self-healing cluster simulators." />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace']
+          },
+          colors: {
+            k8s: {
+              50: '#f0f7ff',
+              100: '#e0effe',
+              200: '#b9dffe',
+              300: '#7cc4fd',
+              400: '#36a5fa',
+              500: '#326ce5', // Official K8s Blue
+              600: '#2554bd',
+              700: '#1d4297',
+              800: '#1a377b',
+              900: '#1b3066',
+              950: '#111e40'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700;800&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="../assets/styles.css">
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #0b1120;
+      color: #f1f5f9;
+    }
+
+    .font-mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .glass-panel {
+      background: rgba(15, 23, 42, 0.75);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .glass-card {
+      background: rgba(30, 41, 59, 0.5);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      transition: all 0.25s ease;
+    }
+
+    .glass-card:hover {
+      border-color: rgba(56, 189, 248, 0.4);
+      transform: translateY(-2px);
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 15px rgba(50, 108, 229, 0.25); }
+      50% { box-shadow: 0 0 30px rgba(50, 108, 229, 0.6); }
+    }
+
+    .k8s-glow {
+      animation: pulseGlow 4s infinite ease-in-out;
+    }
+  </style>
+</head>
+
+<body class="min-h-screen flex flex-col bg-[#0b1120] text-slate-100 antialiased selection:bg-sky-500 selection:text-white">
+
+  <!-- ── Main Top Navigation Bar ───────────────────────────────── -->
+  <header class="bg-slate-950/90 border-b border-slate-800 sticky top-0 z-50 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex items-center justify-between">
+      <div class="flex items-center space-x-3">
+        <a href="../index.html"
+          class="flex items-center gap-2.5 text-slate-300 hover:text-white transition-colors group">
+          <div class="p-2 rounded-xl bg-k8s-500/10 border border-k8s-500/30 group-hover:bg-k8s-500/20 transition-all">
+            <!-- 7-Spoke Wheel of K8s -->
+            <i data-lucide="compass" class="w-6 h-6 text-k8s-400 group-hover:rotate-45 transition-transform duration-300"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="font-bold text-lg tracking-tight text-white">Kubernetes</span>
+              <span class="text-xs font-mono font-semibold px-2 py-0.5 rounded-full bg-k8s-500/20 text-k8s-300 border border-k8s-500/30">K8s Hub</span>
+            </div>
+            <p class="text-[11px] text-slate-400 font-mono hidden sm:block">Automated Container Orchestration & Operations</p>
+          </div>
+        </a>
+      </div>
+
+      <div class="flex items-center gap-2.5">
+        <a href="../docker/docker_index.html"
+          class="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white bg-slate-900 border border-slate-800 hover:border-slate-700 transition-all">
+          <i data-lucide="container" class="w-3.5 h-3.5 text-sky-400"></i>
+          <span>Docker Hub</span>
+        </a>
+        <a href="../Security/security_index.html"
+          class="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white bg-slate-900 border border-slate-800 hover:border-slate-700 transition-all">
+          <i data-lucide="shield" class="w-3.5 h-3.5 text-rose-400"></i>
+          <span>Security Hub</span>
+        </a>
+        <a href="../Networking/Network_index.html"
+          class="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white bg-slate-900 border border-slate-800 hover:border-slate-700 transition-all">
+          <i data-lucide="network" class="w-3.5 h-3.5 text-indigo-400"></i>
+          <span>Networking Hub</span>
+        </a>
+        <a href="../index.html"
+          class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-k8s-500 hover:bg-k8s-600 text-white shadow-lg shadow-k8s-500/20 transition-all">
+          <i data-lucide="home" class="w-3.5 h-3.5"></i>
+          <span>All Modules</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- Sticky Sub-Navigation Pills -->
+    <div class="bg-slate-900/90 border-t border-slate-800/80 px-4 sm:px-6 lg:px-8 py-2 overflow-x-auto no-scrollbar">
+      <div class="max-w-7xl mx-auto flex items-center space-x-2 text-xs font-medium whitespace-nowrap">
+        <a href="#what-is-k8s" class="px-3 py-1 rounded-md text-sky-300 hover:bg-sky-950/40 border border-sky-500/20 transition-colors">What is K8s?</a>
+        <a href="#why-k8s" class="px-3 py-1 rounded-md text-slate-300 hover:bg-slate-800 hover:text-white transition-colors">Why It's Required</a>
+        <a href="#evolution-deploy" class="px-3 py-1 rounded-md text-slate-300 hover:bg-slate-800 hover:text-white transition-colors">Deployment Evolution</a>
+        <a href="#core-problems-solved" class="px-3 py-1 rounded-md text-emerald-300 hover:bg-emerald-950/40 border border-emerald-500/20 transition-colors">6 Core Superpowers</a>
+        <a href="#architecture" class="px-3 py-1 rounded-md text-amber-300 hover:bg-amber-950/40 border border-amber-500/20 transition-colors">Cluster Architecture</a>
+        <a href="#core-abstractions" class="px-3 py-1 rounded-md text-indigo-300 hover:bg-indigo-950/40 border border-indigo-500/20 transition-colors">Building Blocks (Pods/Svcs)</a>
+        <a href="#interactive-simulator" class="px-3 py-1 rounded-md text-purple-300 hover:bg-purple-950/40 border border-purple-500/20 transition-colors">Self-Healing Simulator</a>
+        <a href="#knowledge-quiz" class="px-3 py-1 rounded-md text-rose-300 hover:bg-rose-950/40 border border-rose-500/20 transition-colors">Knowledge Quiz</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- ── Main Content Container ────────────────────────────────── -->
+  <main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 w-full space-y-16">
+
+    <!-- ── Hero Banner ─────────────────────────────────────────── -->
+    <section class="relative overflow-hidden rounded-3xl glass-panel p-8 sm:p-12 border border-slate-800 k8s-glow">
+      <div class="absolute -right-16 -top-16 w-80 h-80 bg-k8s-500/10 rounded-full blur-3xl pointer-events-none"></div>
+      <div class="absolute -left-16 -bottom-16 w-80 h-80 bg-sky-500/10 rounded-full blur-3xl pointer-events-none"></div>
+
+      <div class="relative z-10 max-w-3xl space-y-4">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-k8s-500/10 border border-k8s-500/30 text-k8s-300 text-xs font-mono font-semibold">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5 text-sky-400"></i>
+          <span>Kubernetes 101 • The Operating System of the Cloud</span>
+        </div>
+
+        <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight text-white leading-tight">
+          Mastering <span class="text-transparent bg-clip-text bg-gradient-to-r from-sky-400 via-k8s-400 to-indigo-400">Kubernetes</span> (K8s)
+        </h1>
+
+        <p class="text-slate-300 text-base sm:text-lg leading-relaxed">
+          From the evolutionary challenges of bare-metal and single Docker hosts to planetary-scale container orchestration.
+          Discover <strong>what Kubernetes is</strong>, <strong>why modern engineering demands it</strong>, its <strong>master-worker architecture</strong>, and how it delivers automated self-healing, zero-downtime rollouts, and declarative infrastructure.
+        </p>
+
+        <!-- Quick highlights grid -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-3">
+          <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800">
+            <span class="text-sky-400 text-xs font-mono block">ORIGIN</span>
+            <span class="text-white font-bold text-sm">Google Borg (2014)</span>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800">
+            <span class="text-emerald-400 text-xs font-mono block">GOVERNANCE</span>
+            <span class="text-white font-bold text-sm">CNCF Graduated</span>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800">
+            <span class="text-amber-400 text-xs font-mono block">PHILOSOPHY</span>
+            <span class="text-white font-bold text-sm">Declarative Desired State</span>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800">
+            <span class="text-purple-400 text-xs font-mono block">FAILOVER</span>
+            <span class="text-white font-bold text-sm">Automated Self-Healing</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Section 1: What is Kubernetes? ────────────────────────── -->
+    <section id="what-is-k8s" class="space-y-8">
+      <div class="border-b border-slate-800 pb-4 flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+        <div>
+          <span class="text-xs font-mono font-bold tracking-wider uppercase text-sky-400">Foundational Definition</span>
+          <h2 class="text-2xl sm:text-3xl font-bold text-white mt-1">What is Kubernetes (K8s)?</h2>
+          <p class="text-slate-400 text-sm mt-1">
+            The open-source de facto standard for orchestrating containerized workloads across fleets of machines.
+          </p>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-mono px-3 py-1 rounded-full bg-sky-500/10 text-sky-300 border border-sky-500/30">
+            Greek: Κυβερνήτης (Helmsman / Pilot)
+          </span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Core Definition Card -->
+        <div class="lg:col-span-2 glass-panel p-6 sm:p-8 rounded-2xl space-y-5">
+          <div class="flex items-center gap-3">
+            <div class="p-2.5 rounded-xl bg-k8s-500/20 text-k8s-400 border border-k8s-500/30">
+              <i data-lucide="layers" class="w-6 h-6"></i>
+            </div>
+            <div>
+              <h3 class="text-lg font-bold text-white">The Industry Definition</h3>
+              <span class="text-xs text-slate-400">Production-grade container scheduling and lifecycle management</span>
+            </div>
+          </div>
+
+          <p class="text-sm text-slate-300 leading-relaxed">
+            <strong>Kubernetes</strong> (commonly abbreviated as <strong>K8s</strong>, substituting the 8 letters between <em>K</em> and <em>s</em>) is a portable, extensible, open-source platform for managing containerized workloads and services. It facilitates both <strong>declarative configuration</strong> and <strong>automation</strong>.
+          </p>
+
+          <p class="text-sm text-slate-300 leading-relaxed">
+            Originally designed by Google based on over a decade and a half of running planetary-scale production workloads in their internal system named <strong>Borg</strong> (and its successor <strong>Omega</strong>), Kubernetes was open-sourced in June 2014 and donated to the Cloud Native Computing Foundation (CNCF) under the Linux Foundation.
+          </p>
+
+          <!-- Core Metaphor / Analogy -->
+          <div class="p-4 rounded-xl bg-slate-900 border border-slate-800 space-y-2">
+            <div class="flex items-center gap-2 text-sky-400 font-bold text-sm">
+              <i data-lucide="anchor" class="w-4 h-4"></i> The Shipping Port Analogy
+            </div>
+            <p class="text-xs text-slate-300 leading-relaxed">
+              If <strong>Docker</strong> is the standard metal shipping container loaded with goods, <strong>Kubernetes</strong> is the massive automated mega-port logistics system. It decides which cargo ship carries which containers, operates the cranes, replaces waterlogged cargo immediately, handles custom clearance, routes trucks, and dynamically builds new docks when holiday traffic surges!
+            </p>
+          </div>
+        </div>
+
+        <!-- Numeronym & Etymology Sidebar -->
+        <div class="glass-panel p-6 sm:p-8 rounded-2xl space-y-5 flex flex-col justify-between">
+          <div class="space-y-4">
+            <div class="flex items-center gap-2 text-amber-400 font-bold text-sm">
+              <i data-lucide="help-circle" class="w-4 h-4"></i> Why is it called "K8s"?
+            </div>
+
+            <div class="p-4 rounded-xl bg-slate-950 font-mono text-center border border-slate-800">
+              <div class="text-2xl font-bold text-white tracking-widest">
+                <span class="text-sky-400">K</span> · · · · · · · · <span class="text-sky-400">s</span>
+              </div>
+              <div class="text-xs text-slate-400 mt-1">
+                K + <span class="text-amber-400 font-bold">8 letters</span> (u-b-e-r-n-e-t-e) + s = <strong class="text-white">K8s</strong>
+              </div>
+            </div>
+
+            <p class="text-xs text-slate-300 leading-relaxed">
+              The name derives from Greek <em>κυβερνήτης</em>, meaning <strong>"helmsman"</strong> or <strong>"ship pilot"</strong> (the root of the word <em>governor</em> and <em>cybernetics</em>). That is why the Kubernetes logo is a seven-spoke ship's steering wheel (a nod to Google's original project codename, <em>Project Seven</em> from Star Trek's Seven of Nine).
+            </p>
+          </div>
+
+          <div class="pt-4 border-t border-slate-800 text-[11px] text-slate-400 space-y-1">
+            <span class="text-slate-300 font-bold block">Key Architectural Philosophy:</span>
+            <span>Always <strong>Declarative</strong> ("Here is the target state I want"), never Imperative ("Do this specific step now"). K8s works tirelessly in a control loop to make reality match your target manifest.</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Section 2: Why is Kubernetes Required? (Deployment Evolution) ── -->
+    <section id="why-k8s" class="space-y-8">
+      <div class="border-b border-slate-800 pb-4 flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+        <div>
+          <span class="text-xs font-mono font-bold tracking-wider uppercase text-emerald-400">The Problem Statement</span>
+          <h2 class="text-2xl sm:text-3xl font-bold text-white mt-1">Why is Kubernetes Required?</h2>
+          <p class="text-slate-400 text-sm mt-1">
+            The historical breakdown: Why running containers in production without an orchestrator leads to catastrophic operational failure.
+          </p>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-mono px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/30">
+            From Chaos to Automation
+          </span>
+        </div>
+      </div>
+
+      <!-- The Real-World Dilemma -->
+      <div class="glass-panel p-6 sm:p-8 rounded-2xl space-y-6">
+        <div class="max-w-3xl space-y-3">
+          <h3 class="text-lg font-bold text-white flex items-center gap-2">
+            <i data-lucide="alert-triangle" class="w-5 h-5 text-amber-400"></i>
+            The "Day 2" Docker Dilemma: Containers are Great, But Who Manages Them?
+          </h3>
+          <p class="text-sm text-slate-300 leading-relaxed">
+            Docker solved the classic developer complaint: <em>"It works on my machine!"</em> by packaging code and dependencies together. However, deploying containers into real production creates massive new operational headaches:
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+          <div class="p-4 rounded-xl bg-slate-900 border border-rose-500/30 space-y-2">
+            <span class="text-rose-400 font-bold flex items-center gap-1.5">
+              <i data-lucide="skull" class="w-4 h-4"></i> What happens when a container crashes?
+            </span>
+            <p class="text-slate-300">
+              In standalone Docker, if a microservice crashes due to an out-of-memory (OOM) error at 2:00 AM on Sunday, your site remains down until an on-call engineer wakes up and manually restarts it.
+            </p>
+            <span class="text-slate-400 italic block pt-1 font-mono text-[11px] text-rose-300">K8s Fix: Continuous health checks and instant automatic container restart.</span>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-900 border border-amber-500/30 space-y-2">
+            <span class="text-amber-400 font-bold flex items-center gap-1.5">
+              <i data-lucide="trending-up" class="w-4 h-4"></i> What happens when traffic surges 10x?
+            </span>
+            <p class="text-slate-300">
+              During Black Friday, a single web container becomes overwhelmed. How do you provision 15 more containers across 5 physical servers and balance traffic across them without manual intervention?
+            </p>
+            <span class="text-slate-400 italic block pt-1 font-mono text-[11px] text-amber-300">K8s Fix: Horizontal Pod Autoscaling (HPA) scales replicas automatically.</span>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-900 border border-sky-500/30 space-y-2">
+            <span class="text-sky-400 font-bold flex items-center gap-1.5">
+              <i data-lucide="refresh-cw" class="w-4 h-4"></i> How do you update software without downtime?
+            </span>
+            <p class="text-slate-300">
+              Stopping version 1.0 to start version 2.0 drops all active customer shopping carts. How do you perform rolling rollouts one container at a time and automatically roll back if errors spike?
+            </p>
+            <span class="text-slate-400 italic block pt-1 font-mono text-[11px] text-sky-300">K8s Fix: Declarative Rolling Updates with zero downtime and instant rollback.</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive 4-Stage Deployment Evolution Explorer -->
+      <div id="evolution-deploy" class="glass-panel p-6 sm:p-8 rounded-2xl space-y-6">
+        <div class="flex items-center justify-between flex-wrap gap-2 border-b border-slate-800 pb-4">
+          <div>
+            <h3 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+              <i data-lucide="git-branch" class="w-5 h-5 text-emerald-400"></i>
+              The 4-Stage Evolution of Application Deployment
+            </h3>
+            <p class="text-xs text-slate-400 mt-0.5">Click each era to see how server architecture transformed from physical racks to container orchestration:</p>
+          </div>
+          <div class="flex flex-wrap gap-1.5" id="evo-tab-buttons">
+            <button onclick="switchEvoTab(1)" id="btn-evo-1" class="px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-700 bg-slate-900 text-slate-300 hover:text-white transition-all">
+              1. Bare Metal Era
+            </button>
+            <button onclick="switchEvoTab(2)" id="btn-evo-2" class="px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-700 bg-slate-900 text-slate-300 hover:text-white transition-all">
+              2. Virtualized Era (VMs)
+            </button>
+            <button onclick="switchEvoTab(3)" id="btn-evo-3" class="px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-700 bg-slate-900 text-slate-300 hover:text-white transition-all">
+              3. Container Era (Docker)
+            </button>
+            <button onclick="switchEvoTab(4)" id="btn-evo-4" class="px-3 py-1.5 rounded-lg text-xs font-bold border border-k8s-500/50 bg-k8s-500/20 text-k8s-300 transition-all">
+              4. Orchestration Era (K8s)
+            </button>
+          </div>
+        </div>
+
+        <div id="evo-content-display" class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-center">
+          <!-- Dynamically populated via JS switchEvoTab() -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Section 3: The 6 Core Problems Kubernetes Solves ──────── -->
+    <section id="core-problems-solved" class="space-y-8">
+      <div class="border-b border-slate-800 pb-4 flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+        <div>
+          <span class="text-xs font-mono font-bold tracking-wider uppercase text-purple-400">The 6 Superpowers</span>
+          <h2 class="text-2xl sm:text-3xl font-bold text-white mt-1">What Problems Does Kubernetes Solve?</h2>
+          <p class="text-slate-400 text-sm mt-1">
+            The core feature pillars that transform fragile container deployments into an autonomous, self-healing cloud platform.
+          </p>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-mono px-3 py-1 rounded-full bg-purple-500/10 text-purple-300 border border-purple-500/30">
+            Enterprise Resilience
+          </span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+
+        <!-- Superpower 1: Self-Healing -->
+        <div class="glass-card p-6 rounded-2xl space-y-3">
+          <div class="flex items-center justify-between">
+            <div class="p-2.5 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+              <i data-lucide="heart-pulse" class="w-5 h-5"></i>
+            </div>
+            <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-500/30">Auto-Restart</span>
+          </div>
+          <h3 class="text-base font-bold text-white">1. Self-Healing &amp; Auto-Recovery</h3>
+          <p class="text-xs text-slate-300 leading-relaxed">
+            Kubernetes constantly compares actual state to desired state. If a container crashes, it restarts it immediately. If a node fails entirely, Kubernetes evacuates and reschedules all affected pods onto surviving healthy nodes without dropping traffic.
+          </p>
+          <div class="text-[11px] font-mono text-emerald-300 bg-slate-900 p-2 rounded border border-slate-800">
+            Liveness &amp; Readiness Probes ensure bad code never receives traffic.
+          </div>
+        </div>
+
+        <!-- Superpower 2: Horizontal Autoscaling -->
+        <div class="glass-card p-6 rounded-2xl space-y-3">
+          <div class="flex items-center justify-between">
+            <div class="p-2.5 rounded-xl bg-sky-500/10 text-sky-400 border border-sky-500/20">
+              <i data-lucide="maximize-2" class="w-5 h-5"></i>
+            </div>
+            <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-sky-950 text-sky-300 border border-sky-500/30">HPA &amp; VPA</span>
+          </div>
+          <h3 class="text-base font-bold text-white">2. Horizontal Autoscaling</h3>
+          <p class="text-xs text-slate-300 leading-relaxed">
+            Scale your application up and down effortlessly. Use the <strong>Horizontal Pod Autoscaler (HPA)</strong> to dynamically increase the number of pod replicas based on CPU utilization, memory thresholds, or custom metrics (e.g. SQS queue depth).
+          </p>
+          <div class="text-[11px] font-mono text-sky-300 bg-slate-900 p-2 rounded border border-slate-800">
+            Traffic drops at night? K8s scales down to save cloud compute costs.
+          </div>
+        </div>
+
+        <!-- Superpower 3: Service Discovery & Load Balancing -->
+        <div class="glass-card p-6 rounded-2xl space-y-3">
+          <div class="flex items-center justify-between">
+            <div class="p-2.5 rounded-xl bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+              <i data-lucide="split" class="w-5 h-5"></i>
+            </div>
+            <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-indigo-950 text-indigo-300 border border-indigo-500/30">ClusterIP &amp; DNS</span>
+          </div>
+          <h3 class="text-base font-bold text-white">3. Service Discovery &amp; Load Balancing</h3>
+          <p class="text-xs text-slate-300 leading-relaxed">
+            Pods are ephemeral—they are created and destroyed with changing IP addresses. Kubernetes assigns each group of pods a single stable virtual IP (ClusterIP) and internal DNS entry (<code class="text-indigo-300">service.namespace.svc.cluster.local</code>) with built-in round-robin load distribution.
+          </p>
+          <div class="text-[11px] font-mono text-indigo-300 bg-slate-900 p-2 rounded border border-slate-800">
+            No need for external load-balancer software for internal microservices.
+          </div>
+        </div>
+
+        <!-- Superpower 4: Automated Rollouts & Rollbacks -->
+        <div class="glass-card p-6 rounded-2xl space-y-3">
+          <div class="flex items-center justify-between">
+            <div class="p-2.5 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20">
+              <i data-lucide="history" class="w-5 h-5"></i>
+            </div>
+            <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-500/30">Zero Downtime</span>
+          </div>
+          <h3 class="text-base font-bold text-white">4. Automated Rollouts &amp; Rollbacks</h3>
+          <p class="text-xs text-slate-300 leading-relaxed">
+            Deploy updates with confidence. Kubernetes updates pod instances incrementally (RollingUpdate) while monitoring application health. If something goes wrong during rollout, Kubernetes automatically aborts and rolls back to the previous stable revision.
+          </p>
+          <div class="text-[11px] font-mono text-amber-300 bg-slate-900 p-2 rounded border border-slate-800">
+            <code>kubectl rollout undo deployment/web</code> restores stability instantly.
+          </div>
+        </div>
+
+        <!-- Superpower 5: Secret & Config Management -->
+        <div class="glass-card p-6 rounded-2xl space-y-3">
+          <div class="flex items-center justify-between">
+            <div class="p-2.5 rounded-xl bg-purple-500/10 text-purple-400 border border-purple-500/20">
+              <i data-lucide="key" class="w-5 h-5"></i>
+            </div>
+            <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-purple-950 text-purple-300 border border-purple-500/30">12-Factor Apps</span>
+          </div>
+          <h3 class="text-base font-bold text-white">5. Secret &amp; Config Decoupling</h3>
+          <p class="text-xs text-slate-300 leading-relaxed">
+            Deploy and update secrets and application configurations without rebuilding your container image and without exposing sensitive passwords or API tokens in the stack configuration. Mount configs seamlessly via <strong>ConfigMaps</strong> and <strong>Secrets</strong>.
+          </p>
+          <div class="text-[11px] font-mono text-purple-300 bg-slate-900 p-2 rounded border border-slate-800">
+            Separate environment configuration cleanly from container image binaries.
+          </div>
+        </div>
+
+        <!-- Superpower 6: Storage Orchestration -->
+        <div class="glass-card p-6 rounded-2xl space-y-3">
+          <div class="flex items-center justify-between">
+            <div class="p-2.5 rounded-xl bg-rose-500/10 text-rose-400 border border-rose-500/20">
+              <i data-lucide="hard-drive" class="w-5 h-5"></i>
+            </div>
+            <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-rose-950 text-rose-300 border border-rose-500/30">CSI Dynamic Mount</span>
+          </div>
+          <h3 class="text-base font-bold text-white">6. Automated Storage Orchestration</h3>
+          <p class="text-xs text-slate-300 leading-relaxed">
+            Automatically mount the storage system of your choice: local storage, public cloud providers (AWS EBS, GCP Persistent Disks, Azure Disk), or network storage systems (NFS, iSCSI, Ceph) via Persistent Volumes (PV) and Claims (PVC).
+          </p>
+          <div class="text-[11px] font-mono text-rose-300 bg-slate-900 p-2 rounded border border-slate-800">
+            Stateful databases seamlessly reattach their data volume when rescheduled.
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ── Section 4: Kubernetes Architecture (Control Plane vs Workers) ── -->
+    <section id="architecture" class="space-y-8">
+      <div class="border-b border-slate-800 pb-4 flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+        <div>
+          <span class="text-xs font-mono font-bold tracking-wider uppercase text-amber-400">Anatomy of a Cluster</span>
+          <h2 class="text-2xl sm:text-3xl font-bold text-white mt-1">Kubernetes Cluster Architecture</h2>
+          <p class="text-slate-400 text-sm mt-1">
+            Understanding the distinction between the <strong>Control Plane (The Brain)</strong> and the <strong>Worker Nodes (The Muscle)</strong>.
+          </p>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-mono px-3 py-1 rounded-full bg-amber-500/10 text-amber-300 border border-amber-500/30">
+            Decoupled Master-Worker Model
+          </span>
+        </div>
+      </div>
+
+      <!-- Architecture Topology Diagram & Interactive Explorer -->
+      <div class="glass-panel p-6 sm:p-8 rounded-2xl space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          
+          <!-- Architecture Visual Map -->
+          <div class="lg:col-span-7 space-y-6">
+            <h3 class="text-base font-bold text-white flex items-center gap-2 border-b border-slate-800 pb-3">
+              <i data-lucide="network" class="w-5 h-5 text-sky-400"></i>
+              Interactive Cluster Topology
+              <span class="text-xs font-mono text-slate-400 font-normal">(Click any component to inspect)</span>
+            </h3>
+
+            <!-- Control Plane Box -->
+            <div class="p-5 rounded-2xl bg-slate-950 border-2 border-k8s-500/40 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-mono font-bold text-k8s-300 flex items-center gap-2">
+                  <i data-lucide="cpu" class="w-4 h-4 text-k8s-400"></i>
+                  CONTROL PLANE (Master Node) — The Brain
+                </span>
+                <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-k8s-950 border border-k8s-500/30 text-k8s-300">Port 6443 / etcd: 2379</span>
+              </div>
+
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-mono">
+                <button onclick="inspectComponent('apiserver')" id="btn-comp-apiserver"
+                  class="p-3 rounded-xl bg-slate-900 border border-sky-500/40 text-sky-300 font-bold hover:bg-sky-950/40 transition-all text-left">
+                  kube-apiserver
+                  <span class="text-[10px] text-slate-400 block font-sans font-normal mt-0.5">REST Gateway</span>
+                </button>
+                <button onclick="inspectComponent('etcd')" id="btn-comp-etcd"
+                  class="p-3 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 font-bold hover:border-amber-500/40 hover:text-amber-300 transition-all text-left">
+                  etcd database
+                  <span class="text-[10px] text-slate-400 block font-sans font-normal mt-0.5">Key-Value Store</span>
+                </button>
+                <button onclick="inspectComponent('scheduler')" id="btn-comp-scheduler"
+                  class="p-3 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 font-bold hover:border-purple-500/40 hover:text-purple-300 transition-all text-left">
+                  kube-scheduler
+                  <span class="text-[10px] text-slate-400 block font-sans font-normal mt-0.5">Pod Placement</span>
+                </button>
+                <button onclick="inspectComponent('controller')" id="btn-comp-controller"
+                  class="p-3 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 font-bold hover:border-emerald-500/40 hover:text-emerald-300 transition-all text-left">
+                  controller-mgr
+                  <span class="text-[10px] text-slate-400 block font-sans font-normal mt-0.5">Reconciliation</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Interconnect Linkage Indicator -->
+            <div class="flex items-center justify-center gap-4 text-xs font-mono text-slate-500 py-1">
+              <i data-lucide="arrow-down" class="w-4 h-4 text-k8s-400 animate-bounce"></i>
+              <span>Mutual TLS (mTLS) Communication (Encrypted Worker Registration)</span>
+              <i data-lucide="arrow-down" class="w-4 h-4 text-k8s-400 animate-bounce"></i>
+            </div>
+
+            <!-- Worker Nodes Box -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <!-- Worker Node 1 -->
+              <div class="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-3">
+                <div class="flex items-center justify-between text-xs font-mono">
+                  <span class="text-white font-bold flex items-center gap-1.5">
+                    <i data-lucide="server" class="w-4 h-4 text-emerald-400"></i> Worker Node 1
+                  </span>
+                  <span class="text-emerald-400 text-[10px]">Status: Ready</span>
+                </div>
+                <div class="grid grid-cols-3 gap-1.5 text-[11px] font-mono">
+                  <button onclick="inspectComponent('kubelet')" id="btn-comp-kubelet" class="p-2 rounded bg-slate-900 border border-slate-800 text-emerald-300 hover:border-emerald-500 text-center">
+                    kubelet
+                  </button>
+                  <button onclick="inspectComponent('kubeproxy')" id="btn-comp-proxy" class="p-2 rounded bg-slate-900 border border-slate-800 text-cyan-300 hover:border-cyan-500 text-center">
+                    kube-proxy
+                  </button>
+                  <button onclick="inspectComponent('runtime')" id="btn-comp-runtime" class="p-2 rounded bg-slate-900 border border-slate-800 text-slate-300 hover:border-white text-center">
+                    containerd
+                  </button>
+                </div>
+                <div class="p-2 bg-slate-900/60 rounded border border-slate-800/80 text-[11px] flex items-center justify-between text-slate-400">
+                  <span>Running Pods:</span>
+                  <span class="text-white font-mono font-bold">nginx-pod-1, auth-pod-1</span>
+                </div>
+              </div>
+
+              <!-- Worker Node 2 -->
+              <div class="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-3">
+                <div class="flex items-center justify-between text-xs font-mono">
+                  <span class="text-white font-bold flex items-center gap-1.5">
+                    <i data-lucide="server" class="w-4 h-4 text-emerald-400"></i> Worker Node 2
+                  </span>
+                  <span class="text-emerald-400 text-[10px]">Status: Ready</span>
+                </div>
+                <div class="grid grid-cols-3 gap-1.5 text-[11px] font-mono">
+                  <button onclick="inspectComponent('kubelet')" class="p-2 rounded bg-slate-900 border border-slate-800 text-emerald-300 hover:border-emerald-500 text-center">
+                    kubelet
+                  </button>
+                  <button onclick="inspectComponent('kubeproxy')" class="p-2 rounded bg-slate-900 border border-slate-800 text-cyan-300 hover:border-cyan-500 text-center">
+                    kube-proxy
+                  </button>
+                  <button onclick="inspectComponent('runtime')" class="p-2 rounded bg-slate-900 border border-slate-800 text-slate-300 hover:border-white text-center">
+                    containerd
+                  </button>
+                </div>
+                <div class="p-2 bg-slate-900/60 rounded border border-slate-800/80 text-[11px] flex items-center justify-between text-slate-400">
+                  <span>Running Pods:</span>
+                  <span class="text-white font-mono font-bold">nginx-pod-2, db-replica-1</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Component Live Inspector Panel -->
+          <div class="lg:col-span-5 bg-slate-950 p-6 rounded-2xl border border-slate-800 space-y-4" id="component-inspector">
+            <!-- Dynamically populated via JS inspectComponent() -->
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Section 5: Fundamental Building Blocks (Object Primitives) ── -->
+    <section id="core-abstractions" class="space-y-8">
+      <div class="border-b border-slate-800 pb-4 flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+        <div>
+          <span class="text-xs font-mono font-bold tracking-wider uppercase text-indigo-400">Kubernetes Primitives</span>
+          <h2 class="text-2xl sm:text-3xl font-bold text-white mt-1">Core Objects &amp; Resource Model</h2>
+          <p class="text-slate-400 text-sm mt-1">
+            The fundamental abstractions you manipulate to run real-world applications in a Kubernetes cluster.
+          </p>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-mono px-3 py-1 rounded-full bg-indigo-500/10 text-indigo-300 border border-indigo-500/30">
+            Declarative YAML Architecture
+          </span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+        
+        <!-- Objects Breakdown Accordion/Grid -->
+        <div class="space-y-3">
+          
+          <div class="p-4 rounded-xl bg-slate-900 border border-slate-800 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-white flex items-center gap-2 text-sm">
+                <i data-lucide="box" class="w-4 h-4 text-sky-400"></i> The Pod (Atomic Unit)
+              </span>
+              <span class="text-[11px] font-mono text-sky-400">Smallest Deployable Unit</span>
+            </div>
+            <p class="text-xs text-slate-300 leading-relaxed">
+              In Kubernetes, you <strong>never run containers directly</strong>. You run <strong>Pods</strong>. A Pod wraps one (or occasionally several closely-knit) containers that share the exact same network namespace (<code class="text-sky-300">localhost</code>), IP address, and storage volumes.
+            </p>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-900 border border-slate-800 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-white flex items-center gap-2 text-sm">
+                <i data-lucide="copy" class="w-4 h-4 text-emerald-400"></i> Deployment &amp; ReplicaSet
+              </span>
+              <span class="text-[11px] font-mono text-emerald-400">Workload Controller</span>
+            </div>
+            <p class="text-xs text-slate-300 leading-relaxed">
+              A <strong>Deployment</strong> declares what you want: <em>"Maintain 3 replicas of my web app container image v2.1"</em>. It automatically creates and manages a <strong>ReplicaSet</strong>, which enforces the pod count, coordinates rolling upgrades, and allows instant rollback with zero downtime.
+            </p>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-900 border border-slate-800 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-white flex items-center gap-2 text-sm">
+                <i data-lucide="share-2" class="w-4 h-4 text-indigo-400"></i> Service (ClusterIP, NodePort, LoadBalancer)
+              </span>
+              <span class="text-[11px] font-mono text-indigo-400">Stable Networking Abstraction</span>
+            </div>
+            <p class="text-xs text-slate-300 leading-relaxed">
+              Pods live and die dynamically. A <strong>Service</strong> defines a logical set of Pods and a policy by which to access them. It gives you a stable IP, internal DNS name, and load balancing across all matching backend pods via Label Selectors.
+            </p>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-900 border border-slate-800 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-white flex items-center gap-2 text-sm">
+                <i data-lucide="globe" class="w-4 h-4 text-purple-400"></i> Ingress
+              </span>
+              <span class="text-[11px] font-mono text-purple-400">Layer 7 Reverse Proxy</span>
+            </div>
+            <p class="text-xs text-slate-300 leading-relaxed">
+              Manages external HTTP/HTTPS access to services within a cluster. Ingress provides routing rules (e.g. <code class="text-purple-300">api.example.com/checkout</code> $\rightarrow$ Service A, <code class="text-purple-300">example.com/</code> $\rightarrow$ Service B) and TLS termination.
+            </p>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-900 border border-slate-800 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-white flex items-center gap-2 text-sm">
+                <i data-lucide="file-text" class="w-4 h-4 text-amber-400"></i> ConfigMaps &amp; Secrets
+              </span>
+              <span class="text-[11px] font-mono text-amber-400">Configuration Separation</span>
+            </div>
+            <p class="text-xs text-slate-300 leading-relaxed">
+              Decouple configuration artifacts from image content to keep containerized applications portable. <strong>ConfigMaps</strong> store non-confidential key-value pairs; <strong>Secrets</strong> store sensitive data like database credentials and TLS keys.
+            </p>
+          </div>
+
+        </div>
+
+        <!-- Interactive Declarative YAML Manifest Inspector -->
+        <div class="glass-panel p-6 rounded-2xl border border-slate-800 space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+            <span class="text-xs font-mono font-bold text-slate-300 flex items-center gap-1.5">
+              <i data-lucide="file-code" class="w-4 h-4 text-sky-400"></i> Anatomy of a Declarative Manifest
+            </span>
+            <span class="text-[11px] font-mono text-emerald-400">deployment.yaml</span>
+          </div>
+
+          <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 font-mono text-xs text-slate-300 space-y-1 overflow-x-auto">
+            <div><span class="text-purple-400">apiVersion</span>: <span class="text-emerald-300">apps/v1</span> <span class="text-slate-500"># API Group & Version</span></div>
+            <div><span class="text-purple-400">kind</span>: <span class="text-amber-300 font-bold">Deployment</span> <span class="text-slate-500"># Resource Type</span></div>
+            <div><span class="text-sky-400">metadata</span>:</div>
+            <div class="pl-4"><span class="text-sky-400">name</span>: <span class="text-white font-bold">frontend-webapp</span></div>
+            <div class="pl-4"><span class="text-sky-400">labels</span>:</div>
+            <div class="pl-8"><span class="text-sky-400">app</span>: <span class="text-emerald-300">store</span></div>
+            <div><span class="text-rose-400">spec</span>: <span class="text-slate-500"># The Desired Target State</span></div>
+            <div class="pl-4"><span class="text-rose-400">replicas</span>: <span class="text-amber-400 font-bold">3</span> <span class="text-slate-500"># Desired Pod Count</span></div>
+            <div class="pl-4"><span class="text-rose-400">selector</span>: <span class="text-slate-500"># How Deployment tracks its pods</span></div>
+            <div class="pl-8"><span class="text-rose-400">matchLabels</span>:</div>
+            <div class="pl-12"><span class="text-sky-400">app</span>: <span class="text-emerald-300">store</span></div>
+            <div class="pl-4"><span class="text-indigo-400">template</span>: <span class="text-slate-500"># The Pod Blueprint</span></div>
+            <div class="pl-8"><span class="text-sky-400">metadata</span>:</div>
+            <div class="pl-12"><span class="text-sky-400">labels</span>:</div>
+            <div class="pl-16"><span class="text-sky-400">app</span>: <span class="text-emerald-300">store</span></div>
+            <div class="pl-8"><span class="text-indigo-400">spec</span>:</div>
+            <div class="pl-12"><span class="text-indigo-400">containers</span>:</div>
+            <div class="pl-12">- <span class="text-sky-400">name</span>: <span class="text-white">nginx-web</span></div>
+            <div class="pl-14"><span class="text-sky-400">image</span>: <span class="text-emerald-300">nginx:1.25-alpine</span></div>
+            <div class="pl-14"><span class="text-sky-400">ports</span>:</div>
+            <div class="pl-14">- <span class="text-sky-400">containerPort</span>: <span class="text-amber-400">80</span></div>
+            <div class="pl-14"><span class="text-sky-400">resources</span>:</div>
+            <div class="pl-16"><span class="text-sky-400">limits</span>: { <span class="text-sky-300">cpu</span>: <span class="text-white">"500m"</span>, <span class="text-sky-300">memory</span>: <span class="text-white">"256Mi"</span> }</div>
+          </div>
+
+          <p class="text-xs text-slate-400 leading-relaxed pt-1">
+            Applying this manifest (<code class="text-sky-300">kubectl apply -f deployment.yaml</code>) instructs the Control Plane to ensure 3 healthy pods running <code class="text-white">nginx:1.25-alpine</code> exist at all times.
+          </p>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ── Section 6: Interactive Cluster Simulation Lab ─────────── -->
+    <section id="interactive-simulator" class="space-y-8">
+      <div class="border-b border-slate-800 pb-4 flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+        <div>
+          <span class="text-xs font-mono font-bold tracking-wider uppercase text-sky-400">Interactive Simulation Lab</span>
+          <h2 class="text-2xl sm:text-3xl font-bold text-white mt-1">Live Kubernetes Cluster Simulator</h2>
+          <p class="text-slate-400 text-sm mt-1">
+            Simulate real-world operational scenarios: pod crashes, sudden traffic spikes, worker node failures, and zero-downtime rolling updates.
+          </p>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-mono px-3 py-1 rounded-full bg-sky-500/10 text-sky-300 border border-sky-500/30">
+            Self-Healing Engine
+          </span>
+        </div>
+      </div>
+
+      <div class="glass-panel p-6 sm:p-8 rounded-2xl space-y-6" id="k8s-sim-container">
+        <!-- Control Action Bar -->
+        <div class="flex items-center justify-between flex-wrap gap-3 border-b border-slate-800 pb-4">
+          <div>
+            <h3 class="text-sm font-bold text-white flex items-center gap-2">
+              <i data-lucide="play-circle" class="w-4 h-4 text-sky-400"></i>
+              Simulate Failure &amp; Resilience Scenarios
+            </h3>
+            <p class="text-xs text-slate-400 mt-0.5">Test how the Control Plane maintains desired state automatically:</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="runK8sSim('crash')" id="btn-sim-crash"
+              class="px-3 py-1.5 rounded-lg text-xs font-bold border border-rose-500/40 bg-rose-950/40 text-rose-300 hover:bg-rose-900/60 transition-all flex items-center gap-1.5">
+              <i data-lucide="skull" class="w-3.5 h-3.5"></i> 1. Kill a Pod (Crash)
+            </button>
+            <button onclick="runK8sSim('autoscale')" id="btn-sim-autoscale"
+              class="px-3 py-1.5 rounded-lg text-xs font-bold border border-sky-500/40 bg-sky-950/40 text-sky-300 hover:bg-sky-900/60 transition-all flex items-center gap-1.5">
+              <i data-lucide="zap" class="w-3.5 h-3.5"></i> 2. Traffic Surge (HPA)
+            </button>
+            <button onclick="runK8sSim('nodefail')" id="btn-sim-nodefail"
+              class="px-3 py-1.5 rounded-lg text-xs font-bold border border-amber-500/40 bg-amber-950/40 text-amber-300 hover:bg-amber-900/60 transition-all flex items-center gap-1.5">
+              <i data-lucide="server-off" class="w-3.5 h-3.5"></i> 3. Fail Worker Node
+            </button>
+            <button onclick="runK8sSim('rolling')" id="btn-sim-rolling"
+              class="px-3 py-1.5 rounded-lg text-xs font-bold border border-emerald-500/40 bg-emerald-950/40 text-emerald-300 hover:bg-emerald-900/60 transition-all flex items-center gap-1.5">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> 4. Rolling Update (v1 $\rightarrow$ v2)
+            </button>
+            <button onclick="runK8sSim('reset')" id="btn-sim-reset"
+              class="px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-700 bg-slate-900 text-slate-400 hover:text-white transition-all">
+              Reset Cluster
+            </button>
+          </div>
+        </div>
+
+        <!-- Visual Cluster Layout -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4" id="sim-nodes-grid">
+          <!-- Worker Node 1 -->
+          <div id="sim-node-1" class="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-3 transition-all">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-bold text-white flex items-center gap-1.5 font-mono">
+                <i data-lucide="server" class="w-4 h-4 text-sky-400"></i> node-worker-01
+              </span>
+              <span id="node-1-status" class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-950 text-emerald-300 border border-emerald-500/30">Ready</span>
+            </div>
+            <div class="space-y-1.5" id="node-1-pods">
+              <!-- Pod cards dynamically injected -->
+            </div>
+          </div>
+
+          <!-- Worker Node 2 -->
+          <div id="sim-node-2" class="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-3 transition-all">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-bold text-white flex items-center gap-1.5 font-mono">
+                <i data-lucide="server" class="w-4 h-4 text-sky-400"></i> node-worker-02
+              </span>
+              <span id="node-2-status" class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-950 text-emerald-300 border border-emerald-500/30">Ready</span>
+            </div>
+            <div class="space-y-1.5" id="node-2-pods">
+              <!-- Pod cards dynamically injected -->
+            </div>
+          </div>
+
+          <!-- Worker Node 3 -->
+          <div id="sim-node-3" class="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-3 transition-all">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-bold text-white flex items-center gap-1.5 font-mono">
+                <i data-lucide="server" class="w-4 h-4 text-sky-400"></i> node-worker-03
+              </span>
+              <span id="node-3-status" class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-950 text-emerald-300 border border-emerald-500/30">Ready</span>
+            </div>
+            <div class="space-y-1.5" id="node-3-pods">
+              <!-- Pod cards dynamically injected -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Simulation Telemetry Console -->
+        <div id="k8s-sim-console" class="bg-slate-900/90 p-5 rounded-xl border border-slate-800 font-mono text-xs space-y-3">
+          <!-- Dynamically populated via JS runK8sSim() -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Section 7: Knowledge Check Quiz ───────────────────────── -->
+    <section id="knowledge-quiz" class="space-y-8">
+      <div class="border-b border-slate-800 pb-4 flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+        <div>
+          <span class="text-xs font-mono font-bold tracking-wider uppercase text-rose-400">Interactive Assessment</span>
+          <h2 class="text-2xl sm:text-3xl font-bold text-white mt-1">Kubernetes Fundamentals Knowledge Quiz</h2>
+          <p class="text-slate-400 text-sm mt-1">
+            Test your understanding of core K8s concepts, architecture components, problem solutions, and cluster mechanics.
+          </p>
+        </div>
+        <div class="flex items-center gap-2">
+          <span id="quiz-progress-badge" class="text-xs font-mono px-3 py-1 rounded-full bg-rose-500/10 text-rose-300 border border-rose-500/30">
+            Question <span id="quiz-curr-num">1</span> of <span id="quiz-total-num">8</span>
+          </span>
+        </div>
+      </div>
+
+      <div class="glass-panel p-6 sm:p-8 rounded-2xl space-y-6 max-w-4xl mx-auto" id="quiz-card">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+          <span class="text-xs font-mono text-slate-400" id="quiz-category">Category: Architecture</span>
+          <span class="text-xs font-mono text-emerald-400 font-bold" id="quiz-score-badge">Score: 0 / 8</span>
+        </div>
+
+        <div class="space-y-2">
+          <h3 class="text-base sm:text-lg font-bold text-white" id="quiz-question-text">
+            Loading question...
+          </h3>
+          <p class="text-xs text-slate-400" id="quiz-subtext">Select the best answer:</p>
+        </div>
+
+        <div class="space-y-2.5" id="quiz-options-container">
+          <!-- Options injected via JS -->
+        </div>
+
+        <div id="quiz-explanation-box" class="hidden p-4 rounded-xl border text-xs leading-relaxed space-y-1">
+          <!-- Feedback injected via JS -->
+        </div>
+
+        <div class="flex items-center justify-between pt-2 border-t border-slate-800">
+          <button onclick="prevQuizQuestion()" id="btn-quiz-prev" class="px-4 py-2 rounded-lg text-xs font-bold bg-slate-900 border border-slate-800 text-slate-400 hover:text-white transition-all disabled:opacity-50" disabled>
+            Previous
+          </button>
+          <button onclick="nextQuizQuestion()" id="btn-quiz-next" class="px-5 py-2 rounded-lg text-xs font-bold bg-k8s-500 hover:bg-k8s-600 text-white shadow-lg shadow-k8s-500/20 transition-all">
+            Next Question
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ── Footer ────────────────────────────────────────────────── -->
+  <footer class="bg-slate-950 border-t border-slate-800 py-8 text-center text-xs text-slate-500 space-y-2">
+    <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div class="flex items-center space-x-2">
+        <i data-lucide="compass" class="w-4 h-4 text-k8s-400"></i>
+        <span class="font-bold text-slate-400">DevOps Learning Hub</span>
+        <span>•</span>
+        <span>Kubernetes (K8s) Module</span>
+      </div>
+      <div class="flex items-center space-x-4 text-slate-400">
+        <a href="../index.html" class="hover:text-white transition-colors">Home</a>
+        <a href="../docker/docker_index.html" class="hover:text-white transition-colors">Docker</a>
+        <a href="../Security/security_index.html" class="hover:text-white transition-colors">Security</a>
+        <a href="../Networking/Network_index.html" class="hover:text-white transition-colors">Networking</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ── Interactive JavaScript Logic ──────────────────────────── -->
+  <script>
+    // Initialize Lucide Icons
+    document.addEventListener("DOMContentLoaded", () => {
+      lucide.createIcons();
+      switchEvoTab(4);
+      inspectComponent('apiserver');
+      runK8sSim('reset');
+      renderQuizQuestion();
+    });
+
+    // ── 1. Deployment Evolution Data & Switcher ──────────────────
+    const evoData = {
+      1: {
+        title: "1. Traditional Deployment Era (Bare Metal)",
+        badge: "1990s - 2000s",
+        badgeClass: "bg-slate-800 text-slate-300 border-slate-700",
+        desc: "Applications ran directly on physical servers without virtualization or process sandboxing.",
+        layers: [
+          { name: "Applications (Conflicting Dependencies)", color: "bg-rose-900/60 text-rose-300 border-rose-500/40" },
+          { name: "Host Operating System", color: "bg-slate-800 text-slate-300 border-slate-700" },
+          { name: "Physical Hardware (Bare Metal Server)", color: "bg-slate-900 text-slate-400 border-slate-800" }
+        ],
+        pros: ["Direct hardware performance with zero virtualization abstraction"],
+        cons: [
+          "Resource Underutilization: One app cannot safely share hardware with another due to port or library conflicts.",
+          "High CapEx Cost: Maintaining separate physical servers for every workload.",
+          "Single Point of Failure: If the motherboard or PSU fries, the entire application dies until hardware is swapped."
+        ]
+      },
+      2: {
+        title: "2. Virtualized Deployment Era (VMs / Hypervisors)",
+        badge: "2000s - 2010s",
+        badgeClass: "bg-sky-950 text-sky-300 border-sky-500/40",
+        desc: "Hypervisors run multiple isolated Virtual Machines (VMs) on a single physical server.",
+        layers: [
+          { name: "App A / App B (Isolated)", color: "bg-sky-900/60 text-sky-300 border-sky-500/40" },
+          { name: "Guest OS (Full Kernel, GBs of RAM per VM)", color: "bg-amber-900/60 text-amber-300 border-amber-500/40" },
+          { name: "Hypervisor (Type 1 or Type 2)", color: "bg-indigo-900/60 text-indigo-300 border-indigo-500/40" },
+          { name: "Physical Hardware", color: "bg-slate-900 text-slate-400 border-slate-800" }
+        ],
+        pros: ["Strong security boundary; efficient server consolidation"],
+        cons: [
+          "Heavy Overhead: Each VM runs a full guest operating system consuming gigabytes of memory and CPU cycles.",
+          "Slow Boot Times: Starting a new VM instance takes 2 to 5 minutes.",
+          "Portability issues when moving across private datacenter and cloud."
+        ]
+      },
+      3: {
+        title: "3. Container Era (Docker / OCI Standards)",
+        badge: "2013 - Present",
+        badgeClass: "bg-blue-950 text-blue-300 border-blue-500/40",
+        desc: "Containers share the host operating system kernel while isolating processes via Linux namespaces and cgroups.",
+        layers: [
+          { name: "Containerized Apps (Bespoke Libraries)", color: "bg-emerald-900/60 text-emerald-300 border-emerald-500/40" },
+          { name: "Container Runtime (Docker Engine / containerd)", color: "bg-blue-900/60 text-blue-300 border-blue-500/40" },
+          { name: "Host Operating System (Shared Linux Kernel)", color: "bg-slate-800 text-slate-300 border-slate-700" },
+          { name: "Physical Hardware or Cloud VM", color: "bg-slate-900 text-slate-400 border-slate-800" }
+        ],
+        pros: ["Lightweight (MBs instead of GBs), boots in milliseconds, identical dev and prod environments"],
+        cons: [
+          "No multi-host awareness: Docker runs containers on a single host.",
+          "No built-in automated self-healing across nodes.",
+          "Manual port mapping, manual load balancing, manual scaling."
+        ]
+      },
+      4: {
+        title: "4. Container Orchestration Era (Kubernetes)",
+        badge: "Current Industry Standard",
+        badgeClass: "bg-k8s-950 text-k8s-300 border-k8s-500/40",
+        desc: "Autonomous, cluster-wide management of containerized workloads with declarative desired state and self-healing.",
+        layers: [
+          { name: "Declarative Workloads (Pods, Deployments, Services)", color: "bg-purple-900/60 text-purple-300 border-purple-500/40" },
+          { name: "Kubernetes Control Plane & Distributed Scheduler", color: "bg-k8s-900/60 text-k8s-300 border-k8s-500/40" },
+          { name: "Container Runtime Interface (containerd / CRI-O)", color: "bg-blue-900/60 text-blue-300 border-blue-500/40" },
+          { name: "Fleet of Distributed Worker Nodes & Cloud VPC", color: "bg-slate-900 text-slate-400 border-slate-800" }
+        ],
+        pros: [
+          "Declarative Automation: Define target state once, K8s auto-reconciles.",
+          "Planetary Scale: Runs tens of thousands of nodes and millions of containers.",
+          "Built-in Self-Healing, Autoscaling, Rolling Upgrades, and Storage Orchestration."
+        ],
+        cons: ["Steep initial learning curve; requires understanding cluster networking and security."]
+      }
+    };
+
+    function switchEvoTab(era) {
+      for (let i = 1; i <= 4; i++) {
+        const btn = document.getElementById(`btn-evo-${i}`);
+        if (btn) {
+          if (i === era) {
+            btn.className = "px-3 py-1.5 rounded-lg text-xs font-bold border border-k8s-500/50 bg-k8s-500/20 text-k8s-300 transition-all";
+          } else {
+            btn.className = "px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-700 bg-slate-900 text-slate-300 hover:text-white transition-all";
+          }
+        }
+      }
+
+      const data = evoData[era];
+      const container = document.getElementById("evo-content-display");
+      if (!container || !data) return;
+
+      container.innerHTML = `
+        <div class="space-y-4">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <h4 class="text-base font-bold text-white">${data.title}</h4>
+            <span class="text-[11px] font-mono px-2 py-0.5 rounded border ${data.badgeClass}">${data.badge}</span>
+          </div>
+          <p class="text-xs text-slate-300 leading-relaxed">${data.desc}</p>
+          
+          <div class="space-y-2">
+            <span class="text-xs font-bold text-emerald-400 block">Advantages:</span>
+            <ul class="text-xs text-slate-300 space-y-1 list-disc list-inside">
+              ${data.pros.map(p => `<li>${p}</li>`).join('')}
+            </ul>
+          </div>
+
+          <div class="space-y-2">
+            <span class="text-xs font-bold text-rose-400 block">Operational Bottlenecks:</span>
+            <ul class="text-xs text-slate-400 space-y-1 list-disc list-inside">
+              ${data.cons.map(c => `<li>${c}</li>`).join('')}
+            </ul>
+          </div>
+        </div>
+
+        <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 space-y-2">
+          <span class="text-[11px] font-mono text-slate-400 uppercase tracking-wider block text-center mb-2">Architectural Stack Layering</span>
+          <div class="space-y-2">
+            ${data.layers.map(l => `
+              <div class="p-3 rounded-lg border text-xs font-mono font-bold text-center ${l.color}">
+                ${l.name}
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // ── 2. Component Architecture Inspector Data & Handler ──────
+    const compData = {
+      apiserver: {
+        name: "kube-apiserver",
+        tier: "Control Plane (Master Node)",
+        port: "TCP 6443",
+        role: "The primary management point and front door of the Kubernetes cluster. All communication (from `kubectl`, worker nodes, and internal controllers) must pass through the API Server.",
+        howItWorks: "Exposes a RESTful HTTPS API. Authenticates requests, performs authorization (RBAC), enforces admission controllers (validating and mutating webhooks), and writes state directly into `etcd`.",
+        impactIfDown: "Cluster cannot accept new commands or deployments. Existing pods continue running, but scaling, updates, and self-healing are halted.",
+        cli: "kubectl get --raw='/readyz' # Health check\nps aux | grep kube-apiserver"
+      },
+      etcd: {
+        name: "etcd database",
+        tier: "Control Plane (Master Node)",
+        port: "TCP 2379 (Client) / 2380 (Peer)",
+        role: "A consistent, highly-available distributed key-value store used as Kubernetes' backing store for all cluster data and state.",
+        howItWorks: "Uses the Raft consensus algorithm. Stores secrets, config, pod states, service accounts, and nodes. Only `kube-apiserver` communicates with `etcd` directly.",
+        impactIfDown: "Catastrophic. The control plane cannot persist or retrieve cluster state. Regular automated backups (`etcdctl snapshot save`) are mandatory.",
+        cli: "ETCDCTL_API=3 etcdctl endpoint health\netcdctl snapshot save /var/backup/etcd.db"
+      },
+      scheduler: {
+        name: "kube-scheduler",
+        tier: "Control Plane (Master Node)",
+        port: "TCP 10259",
+        role: "Watches for newly created Pods that have no assigned node and selects the optimal worker node for them to run on.",
+        howItWorks: "Uses a two-step algorithm: Filtering (identifying nodes with sufficient CPU/RAM, matching taints/tolerations) and Scoring (ranking candidate nodes based on affinity and resource balancing).",
+        impactIfDown: "New pods remain indefinitely stuck in a 'Pending' state.",
+        cli: "kubectl get events --field-selector reason=Scheduled"
+      },
+      controller: {
+        name: "kube-controller-manager",
+        tier: "Control Plane (Master Node)",
+        port: "TCP 10257",
+        role: "Runs core control loops that continuously regulate the state of the cluster toward the desired state.",
+        howItWorks: "Combines multiple controllers in a single binary: Node Controller (handles node outages), ReplicaSet Controller (maintains pod replica count), Endpoints Controller, ServiceAccount Controller.",
+        impactIfDown: "Self-healing breaks down. Crashed pods are not replaced, and scaling operations do not reconcile.",
+        cli: "kubectl get componentstatuses"
+      },
+      kubelet: {
+        name: "kubelet",
+        tier: "Worker Node Agent",
+        port: "TCP 10250",
+        role: "The primary 'node agent' running on every worker node. Ensures that containers described in PodSpecs are running and healthy.",
+        howItWorks: "Watches the API Server for assigned pods, talks to the Container Runtime (via CRI) to pull images and start containers, and reports node and pod status back to the control plane.",
+        impactIfDown: "The node is reported as 'NotReady'. Existing containers continue running, but no new pods can be launched and health monitoring ceases.",
+        cli: "systemctl status kubelet\njournalctl -u kubelet -f"
+      },
+      kubeproxy: {
+        name: "kube-proxy",
+        tier: "Worker Node Network Proxy",
+        port: "TCP 10256 (Health)",
+        role: "Maintains network rules on nodes to allow network communication to Pods from inside or outside of the cluster.",
+        howItWorks: "Translates Service virtual ClusterIPs to actual pod IP addresses by programming Linux `iptables` or `IPVS` kernel routing tables.",
+        impactIfDown: "Service abstraction breaks. Traffic to Service ClusterIPs fails to reach healthy backend pods.",
+        cli: "iptables-save | grep KUBE-SERVICES"
+      },
+      runtime: {
+        name: "Container Runtime (containerd / CRI-O)",
+        tier: "Worker Node Engine",
+        port: "Unix Socket (/run/containerd/containerd.sock)",
+        role: "The software responsible for actually running containers on the operating system.",
+        howItWorks: "Implements the Kubernetes Container Runtime Interface (CRI). Pulls OCI container images, manages storage overlays, and sets up Linux namespaces and cgroups.",
+        impactIfDown: "Containers cannot be created, started, or stopped on this node.",
+        cli: "crictl ps\ncrictl pods"
+      }
+    };
+
+    function inspectComponent(compKey) {
+      const data = compData[compKey];
+      const panel = document.getElementById("component-inspector");
+      if (!data || !panel) return;
+
+      panel.innerHTML = `
+        <div class="flex items-center justify-between border-b border-slate-800 pb-3 flex-wrap gap-2">
+          <div>
+            <h4 class="text-sm font-bold text-white font-mono flex items-center gap-2">
+              <i data-lucide="info" class="w-4 h-4 text-sky-400"></i> ${data.name}
+            </h4>
+            <span class="text-[11px] text-slate-400">${data.tier}</span>
+          </div>
+          <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-sky-950 text-sky-300 border border-sky-500/30">${data.port}</span>
+        </div>
+
+        <div class="space-y-3 text-xs leading-relaxed">
+          <div>
+            <strong class="text-slate-300 block mb-0.5">Core Purpose:</strong>
+            <p class="text-slate-400">${data.role}</p>
+          </div>
+
+          <div>
+            <strong class="text-slate-300 block mb-0.5">How It Works Under the Hood:</strong>
+            <p class="text-slate-400">${data.howItWorks}</p>
+          </div>
+
+          <div class="p-3 rounded-lg bg-rose-950/40 border border-rose-500/20 text-rose-200">
+            <strong class="text-rose-300 block mb-0.5">💥 Impact If This Component Fails:</strong>
+            <p class="text-[11px] text-slate-300">${data.impactIfDown}</p>
+          </div>
+
+          <div class="pt-1">
+            <strong class="text-slate-400 text-[11px] block mb-1">Key Diagnostic Commands:</strong>
+            <pre class="bg-slate-900 p-2.5 rounded border border-slate-800 font-mono text-[11px] text-emerald-300 overflow-x-auto">${data.cli}</pre>
+          </div>
+        </div>
+      `;
+      lucide.createIcons();
+    }
+
+    // ── 3. Interactive Cluster Simulation Lab Logic ─────────────
+    let clusterState = {
+      replicasDesired: 3,
+      replicasRunning: 3,
+      version: "v1.24",
+      nodes: {
+        1: { name: "node-worker-01", status: "Ready", pods: ["web-v1-a"] },
+        2: { name: "node-worker-02", status: "Ready", pods: ["web-v1-b"] },
+        3: { name: "node-worker-03", status: "Ready", pods: ["web-v1-c"] }
+      }
+    };
+
+    function renderClusterUI() {
+      for (let n = 1; n <= 3; n++) {
+        const node = clusterState.nodes[n];
+        const statusEl = document.getElementById(`node-${n}-status`);
+        const podsEl = document.getElementById(`node-${n}-pods`);
+        const cardEl = document.getElementById(`sim-node-${n}`);
+
+        if (statusEl && podsEl && cardEl) {
+          if (node.status === "Ready") {
+            statusEl.className = "px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-950 text-emerald-300 border border-emerald-500/30";
+            statusEl.innerText = "Ready";
+            cardEl.className = "p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-3 transition-all";
+          } else {
+            statusEl.className = "px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-rose-950 text-rose-300 border border-rose-500/30 animate-pulse";
+            statusEl.innerText = "NotReady";
+            cardEl.className = "p-4 rounded-xl bg-rose-950/20 border border-rose-500/40 space-y-3 transition-all";
+          }
+
+          if (node.pods.length === 0) {
+            podsEl.innerHTML = `<div class="p-2 rounded bg-slate-900/40 text-[11px] text-slate-500 font-mono italic text-center">No pods scheduled</div>`;
+          } else {
+            podsEl.innerHTML = node.pods.map(p => `
+              <div id="pod-${p}" class="pod-item p-2 rounded bg-slate-900 border ${p.includes('v2') ? 'border-purple-500/40 text-purple-300' : 'border-sky-500/30 text-sky-300'} font-mono text-[11px] flex items-center justify-between">
+                <span class="flex items-center gap-1.5 font-bold">
+                  <i data-lucide="box" class="w-3.5 h-3.5 ${p.includes('v2') ? 'text-purple-400' : 'text-sky-400'}"></i>
+                  ${p}
+                </span>
+                <span class="text-[10px] text-emerald-400 font-bold">Running</span>
+              </div>
+            `).join('');
+          }
+        }
+      }
+      lucide.createIcons();
+    }
+
+    function runK8sSim(action) {
+      const consoleEl = document.getElementById("k8s-sim-console");
+
+      if (action === 'reset') {
+        clusterState = {
+          replicasDesired: 3,
+          replicasRunning: 3,
+          version: "v1.24",
+          nodes: {
+            1: { name: "node-worker-01", status: "Ready", pods: ["web-v1-a"] },
+            2: { name: "node-worker-02", status: "Ready", pods: ["web-v1-b"] },
+            3: { name: "node-worker-03", status: "Ready", pods: ["web-v1-c"] }
+          }
+        };
+        renderClusterUI();
+        consoleEl.innerHTML = `
+          <div class="flex items-center justify-between pb-2 border-b border-slate-800">
+            <span class="text-sky-400 font-bold">Cluster Topology: Healthy &amp; Stable</span>
+            <span class="text-emerald-400">Desired: 3 | Running: 3</span>
+          </div>
+          <p class="text-slate-400">[info] Cluster initialized. Deployment 'frontend-webapp' running 3 healthy pods across 3 worker nodes.</p>
+          <div class="text-slate-500 text-[11px]">Click any scenario button above to observe Kubernetes' autonomous self-healing reactions.</div>
+        `;
+        return;
+      }
+
+      if (action === 'crash') {
+        // Kill pod on node 2
+        clusterState.nodes[2].pods = [];
+        renderClusterUI();
+
+        consoleEl.innerHTML = `
+          <div class="flex items-center justify-between pb-2 border-b border-slate-800">
+            <span class="text-rose-400 font-bold">🚨 Scenario 1: Pod Crashes on node-worker-02!</span>
+            <span class="text-rose-400">Desired: 3 | Running: 2 (State Mismatch!)</span>
+          </div>
+          <div class="space-y-1 text-slate-300">
+            <div class="text-rose-400">[0.00s] Process OOMKilled! Pod 'web-v1-b' terminated unexpectedly.</div>
+            <div class="text-amber-400">[0.15s] ReplicaSet Controller notices: Actual (2) != Desired (3).</div>
+            <div class="text-sky-400">[0.32s] API Server requests new Pod creation: 'web-v1-b-rescheduled'.</div>
+            <div class="text-purple-400">[0.55s] kube-scheduler scores nodes and assigns pod to node-worker-02.</div>
+            <div class="text-emerald-400">[1.10s] kubelet executes containerd pull &amp; container initialization.</div>
+            <div class="text-emerald-300 font-bold">[1.80s] ✓ SELF-HEALING COMPLETE: Readiness probe passed (200 OK). Cluster restored to 3/3!</div>
+          </div>
+        `;
+
+        // Restore pod after 1.5 seconds
+        setTimeout(() => {
+          clusterState.nodes[2].pods = ["web-v1-b-healed"];
+          renderClusterUI();
+        }, 1500);
+      }
+
+      if (action === 'autoscale') {
+        clusterState.nodes[1].pods = ["web-v1-a", "web-v1-d"];
+        clusterState.nodes[2].pods = ["web-v1-b", "web-v1-e"];
+        clusterState.nodes[3].pods = ["web-v1-c", "web-v1-f"];
+        renderClusterUI();
+
+        consoleEl.innerHTML = `
+          <div class="flex items-center justify-between pb-2 border-b border-slate-800">
+            <span class="text-sky-400 font-bold">⚡ Scenario 2: Traffic Spike Triggers Horizontal Pod Autoscaler (HPA)</span>
+            <span class="text-sky-300">Scaled: 3 $\rightarrow$ 6 Replicas</span>
+          </div>
+          <div class="space-y-1 text-slate-300">
+            <div class="text-amber-400">[0.00s] Incoming request rate surges from 1,200 req/sec to 14,000 req/sec.</div>
+            <div class="text-amber-300">[0.20s] Metrics-server detects Average CPU utilization at 87% (Target threshold: 60%).</div>
+            <div class="text-sky-400">[0.45s] HPA triggers scale-out: target replicas updated from 3 to 6.</div>
+            <div class="text-purple-400">[0.70s] kube-scheduler evenly distributes 3 new pods across all 3 nodes.</div>
+            <div class="text-emerald-400">[1.50s] Endpoints controller updates Service routing tables. Traffic distributed 6-ways.</div>
+            <div class="text-emerald-300 font-bold">[✓] AUTOSCALING SUCCESS: Cluster absorbing load effortlessly without downtime!</div>
+          </div>
+        `;
+      }
+
+      if (action === 'nodefail') {
+        clusterState.nodes[2].status = "NotReady";
+        clusterState.nodes[2].pods = [];
+        clusterState.nodes[1].pods.push("web-v1-evicted");
+        renderClusterUI();
+
+        consoleEl.innerHTML = `
+          <div class="flex items-center justify-between pb-2 border-b border-slate-800">
+            <span class="text-amber-400 font-bold">⚠️ Scenario 3: Physical Hardware Failure on node-worker-02!</span>
+            <span class="text-rose-400">Node Status: NotReady</span>
+          </div>
+          <div class="space-y-1 text-slate-300">
+            <div class="text-rose-400">[0.00s] Kernel panic on node-worker-02. Kubelet heartbeats stop reaching API server.</div>
+            <div class="text-amber-400">[0.40s] Node Controller flags node-worker-02 as 'NotReady'.</div>
+            <div class="text-purple-400">[0.80s] Pods on dead node marked for eviction.</div>
+            <div class="text-sky-400">[1.20s] kube-scheduler binds replacement pod to surviving node-worker-01.</div>
+            <div class="text-emerald-400">[1.90s] Kube-proxy removes node-02 endpoints from iptables routing tables.</div>
+            <div class="text-emerald-300 font-bold">[✓] RESILIENCE PROVEN: Zero dropped end-user requests despite total server loss!</div>
+          </div>
+        `;
+      }
+
+      if (action === 'rolling') {
+        clusterState.nodes[1].pods = ["web-v2-a"];
+        clusterState.nodes[2].pods = ["web-v2-b"];
+        clusterState.nodes[3].pods = ["web-v2-c"];
+        renderClusterUI();
+
+        consoleEl.innerHTML = `
+          <div class="flex items-center justify-between pb-2 border-b border-slate-800">
+            <span class="text-purple-400 font-bold">🚀 Scenario 4: Zero-Downtime Rolling Update (v1.24 $\rightarrow$ v1.25)</span>
+            <span class="text-purple-300">Deployment: 100% v2 Upgraded</span>
+          </div>
+          <div class="space-y-1 text-slate-300">
+            <div class="text-sky-400">[0.00s] User runs: kubectl set image deployment/frontend web=nginx:1.25-alpine.</div>
+            <div class="text-purple-400">[0.25s] Deployment creates new ReplicaSet (v2) while preserving old ReplicaSet (v1).</div>
+            <div class="text-amber-400">[0.60s] MaxSurge policy spins up 1st v2 pod on node-01 while keeping v1 active.</div>
+            <div class="text-emerald-400">[1.10s] Readiness probe succeeds on v2. Service routes new traffic to v2 pod.</div>
+            <div class="text-sky-400">[1.40s] MaxUnavailable terminates old v1 pod gracefully. Process repeats for nodes 2 &amp; 3.</div>
+            <div class="text-emerald-300 font-bold">[✓] ZERO DOWNTIME UPGRADE COMPLETE: 100% traffic transitioned seamlessly to v2!</div>
+          </div>
+        `;
+      }
+    }
+
+    // ── 4. Interactive Quiz Engine ──────────────────────────────
+    const quizQuestions = [
+      {
+        question: "What was the internal Google system that served as the primary architectural inspiration for Kubernetes?",
+        category: "Origins & History",
+        options: [
+          "Borg",
+          "Mesos",
+          "Swarm",
+          "Puppet"
+        ],
+        answer: 0,
+        explanation: "Kubernetes was designed by Google engineers and based on their internal container management system called Borg (and later Omega), which has run Google's planetary-scale infrastructure for over 15 years."
+      },
+      {
+        question: "Why is Kubernetes abbreviated as 'K8s'?",
+        category: "Terminology",
+        options: [
+          "It was released in 2008",
+          "There are 8 letters between the 'K' and the 's' in the word 'Kubernetes'",
+          "It originally supported exactly 8 worker nodes",
+          "It represents the 8 core microservices in the control plane"
+        ],
+        answer: 1,
+        explanation: "K8s is a standard numeronym: the first letter 'K', followed by the count of the 8 middle letters (u-b-e-r-n-e-t-e), followed by the ending letter 's'."
+      },
+      {
+        question: "Which component represents the single source of truth and distributed key-value store in a Kubernetes cluster?",
+        category: "Architecture",
+        options: [
+          "kube-apiserver",
+          "etcd",
+          "kube-scheduler",
+          "kubelet"
+        ],
+        answer: 1,
+        explanation: "etcd is a consistent and highly-available distributed key-value store used to hold all cluster configuration, state data, and secrets. Only kube-apiserver reads and writes directly to etcd."
+      },
+      {
+        question: "What is the smallest deployable computing unit that can be created and managed in Kubernetes?",
+        category: "Core Objects",
+        options: [
+          "Docker Container",
+          "Pod",
+          "Service",
+          "Deployment"
+        ],
+        answer: 1,
+        explanation: "In Kubernetes, you do not deploy individual containers directly; you deploy Pods. A Pod encapsulates one or more closely tied containers that share networking (localhost) and storage volumes."
+      },
+      {
+        question: "Which component on a worker node communicates with the API Server and ensures containers in PodSpecs are running and healthy?",
+        category: "Worker Node Architecture",
+        options: [
+          "kube-proxy",
+          "kube-scheduler",
+          "kubelet",
+          "etcd"
+        ],
+        answer: 2,
+        explanation: "The kubelet is the primary agent running on each worker node. It registers the node, receives PodSpecs from the API server, instructs the Container Runtime to start containers, and reports back health telemetry."
+      },
+      {
+        question: "How does Kubernetes solve the problem of communicating with pods that have constantly changing IP addresses?",
+        category: "Networking & Abstractions",
+        options: [
+          "It hardcodes the host MAC address into every container",
+          "By using the Service abstraction with a stable virtual ClusterIP and internal DNS",
+          "By assigning every pod an unchanging static public IPv4 address",
+          "By forcing all containers to share the host's port 80"
+        ],
+        answer: 1,
+        explanation: "Pods are ephemeral and receive new IP addresses when recreated. A Kubernetes Service provides a permanent virtual IP (ClusterIP) and DNS entry with automated load balancing across healthy pods."
+      },
+      {
+        question: "Which statement best describes the fundamental architectural philosophy of Kubernetes?",
+        category: "Philosophy",
+        options: [
+          "Imperative commands requiring administrators to script every single recovery step",
+          "Declarative desired state where Kubernetes continuously reconciles actual state to match target configuration",
+          "Manual failover requiring human approval for every container restart",
+          "Direct coupling of application code to the physical server's motherboard BIOS"
+        ],
+        answer: 1,
+        explanation: "Kubernetes operates on a declarative model: you declare your desired state (e.g. 'replicas: 3') in YAML, and controllers run continuous reconciliation loops to ensure reality matches that target state."
+      },
+      {
+        question: "What happens during a Kubernetes Rolling Update if the new version of your application fails its health checks?",
+        category: "Deployments & Reliability",
+        options: [
+          "All nodes in the cluster are permanently deleted",
+          "Kubernetes halts the rollout, prevents the unhealthy pods from receiving user traffic, and allows instant rollback",
+          "Kubernetes terminates all old pods immediately, taking the entire website offline",
+          "Kubernetes formats the etcd database to restart from scratch"
+        ],
+        answer: 1,
+        explanation: "Kubernetes rolling updates monitor readiness probes. If new pods fail health checks, Kubernetes stops updating remaining instances and allows administrators to execute an immediate zero-downtime rollback."
+      }
+    ];
+
+    let currentQuizIndex = 0;
+    let quizScore = 0;
+    let selectedAnswers = {};
+
+    function renderQuizQuestion() {
+      const q = quizQuestions[currentQuizIndex];
+      if (!q) return;
+
+      document.getElementById("quiz-curr-num").innerText = currentQuizIndex + 1;
+      document.getElementById("quiz-total-num").innerText = quizQuestions.length;
+      document.getElementById("quiz-category").innerText = `Category: ${q.category}`;
+      document.getElementById("quiz-question-text").innerText = q.question;
+      document.getElementById("quiz-score-badge").innerText = `Score: ${quizScore} / ${quizQuestions.length}`;
+
+      const optionsBox = document.getElementById("quiz-options-container");
+      const expBox = document.getElementById("quiz-explanation-box");
+      const prevBtn = document.getElementById("btn-quiz-prev");
+      const nextBtn = document.getElementById("btn-quiz-next");
+
+      prevBtn.disabled = (currentQuizIndex === 0);
+      nextBtn.innerText = (currentQuizIndex === quizQuestions.length - 1) ? "Finish Quiz" : "Next Question";
+
+      // Check if already answered
+      const answered = selectedAnswers[currentQuizIndex] !== undefined;
+
+      if (answered) {
+        expBox.className = "p-4 rounded-xl border text-xs leading-relaxed space-y-1 block bg-slate-900 border-slate-700 text-slate-300";
+        expBox.innerHTML = `
+          <strong class="text-sky-400 block">Explanation:</strong>
+          <span>${q.explanation}</span>
+        `;
+      } else {
+        expBox.className = "hidden";
+        expBox.innerHTML = "";
+      }
+
+      optionsBox.innerHTML = q.options.map((opt, idx) => {
+        let btnClass = "w-full text-left p-3.5 rounded-xl border font-medium text-xs transition-all flex items-center justify-between ";
+
+        if (!answered) {
+          btnClass += "bg-slate-900 border-slate-800 text-slate-300 hover:border-sky-500 hover:text-white";
+        } else {
+          if (idx === q.answer) {
+            btnClass += "bg-emerald-950/80 border-emerald-500 text-emerald-200 font-bold";
+          } else if (idx === selectedAnswers[currentQuizIndex]) {
+            btnClass += "bg-rose-950/80 border-rose-500 text-rose-200";
+          } else {
+            btnClass += "bg-slate-900/50 border-slate-800 text-slate-500 opacity-60";
+          }
+        }
+
+        return `
+          <button onclick="handleQuizAnswer(${idx})" ${answered ? 'disabled' : ''} class="${btnClass}">
+            <span>${String.fromCharCode(65 + idx)}. ${opt}</span>
+            ${answered && idx === q.answer ? '<i data-lucide="check" class="w-4 h-4 text-emerald-400"></i>' : ''}
+            ${answered && idx === selectedAnswers[currentQuizIndex] && idx !== q.answer ? '<i data-lucide="x" class="w-4 h-4 text-rose-400"></i>' : ''}
+          </button>
+        `;
+      }).join('');
+
+      lucide.createIcons();
+    }
+
+    function handleQuizAnswer(idx) {
+      if (selectedAnswers[currentQuizIndex] !== undefined) return;
+
+      selectedAnswers[currentQuizIndex] = idx;
+      const q = quizQuestions[currentQuizIndex];
+      if (idx === q.answer) {
+        quizScore++;
+      }
+      renderQuizQuestion();
+    }
+
+    function nextQuizQuestion() {
+      if (currentQuizIndex < quizQuestions.length - 1) {
+        currentQuizIndex++;
+        renderQuizQuestion();
+      } else {
+        showQuizSummary();
+      }
+    }
+
+    function prevQuizQuestion() {
+      if (currentQuizIndex > 0) {
+        currentQuizIndex--;
+        renderQuizQuestion();
+      }
+    }
+
+    function showQuizSummary() {
+      const card = document.getElementById("quiz-card");
+      const percentage = Math.round((quizScore / quizQuestions.length) * 100);
+      card.innerHTML = `
+        <div class="text-center py-8 space-y-4">
+          <div class="inline-flex p-4 rounded-full ${percentage >= 75 ? 'bg-emerald-500/20 text-emerald-400' : 'bg-amber-500/20 text-amber-400'} border border-slate-700">
+            <i data-lucide="${percentage >= 75 ? 'award' : 'check-circle'}" class="w-12 h-12"></i>
+          </div>
+          <h3 class="text-2xl font-bold text-white">Quiz Completed!</h3>
+          <p class="text-sm text-slate-300">You scored <strong class="text-sky-400 font-bold">${quizScore}</strong> out of <strong class="text-white">${quizQuestions.length}</strong> (${percentage}%).</p>
+          <div class="pt-3">
+            <button onclick="resetQuiz()" class="px-5 py-2.5 rounded-xl font-bold text-xs bg-k8s-500 hover:bg-k8s-600 text-white transition-all">
+              Retake Quiz
+            </button>
+          </div>
+        </div>
+      `;
+      lucide.createIcons();
+    }
+
+    function resetQuiz() {
+      currentQuizIndex = 0;
+      quizScore = 0;
+      selectedAnswers = {};
+      location.reload();
+    }
+  </script>
+</body>
+
+</html>
