@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="en" class="dark scroll-smooth">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kubernetes Declarative YAML Architecture &amp; Sequential Manifest Studio | DevOps Hub</title>
+  <meta name="description"
+    content="Comprehensive guide and interactive studio for Kubernetes YAML manifests: Deployment (stateless), StatefulSet (stateful DBs & volumeClaimTemplates), Schema Anatomy (metadata, spec, and K8s auto-managed status), Label and Selector bindings, and production YAML files in deployment sequence." />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace']
+          },
+          colors: {
+            k8s: {
+              50: '#f0f7ff',
+              100: '#e0effe',
+              200: '#b9dffe',
+              300: '#7cc4fd',
+              400: '#36a5fa',
+              500: '#326ce5', // Official K8s Blue
+              600: '#2554bd',
+              700: '#1d4297',
+              800: '#1a377b',
+              900: '#1b3066',
+              950: '#111e40'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700;800&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="../assets/styles.css">
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #0b1120;
+      color: #f1f5f9;
+    }
+
+    .font-mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .glass-panel {
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .glass-card {
+      background: rgba(30, 41, 59, 0.55);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      transition: all 0.25s ease;
+    }
+
+    .glass-card:hover {
+      border-color: rgba(56, 189, 248, 0.4);
+      transform: translateY(-2px);
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 15px rgba(50, 108, 229, 0.25); }
+      50% { box-shadow: 0 0 35px rgba(50, 108, 229, 0.65); }
+    }
+
+    .k8s-glow {
+      animation: pulseGlow 4s infinite ease-in-out;
+    }
+  </style>
+</head>
+
+<body class="min-h-screen flex flex-col bg-[#0b1120] text-slate-100 antialiased selection:bg-sky-500 selection:text-white">
+
+  <!-- ── Top Navigation Bar ──────────────────────────────────────── -->
+  <header class="bg-slate-950/90 border-b border-slate-800 sticky top-0 z-50 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex items-center justify-between">
+      <div class="flex items-center space-x-3">
+        <a href="kubernetes_index.html"
+          class="flex items-center gap-2.5 text-slate-300 hover:text-white transition-colors group">
+          <div class="p-2 rounded-xl bg-k8s-500/10 border border-k8s-500/30 group-hover:bg-k8s-500/20 transition-all">
+            <i data-lucide="file-code" class="w-6 h-6 text-k8s-400 group-hover:rotate-12 transition-transform duration-300"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="font-bold text-lg tracking-tight text-white">Kubernetes</span>
+              <span class="text-xs font-mono font-semibold px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">YAML &amp; Manifest Studio</span>
+            </div>
+            <p class="text-[11px] text-slate-400 font-mono hidden sm:block">Declarative Schema • Selectors • Stateless vs Stateful • 7 Sequential Templates</p>
+          </div>
+        </a>
+      </div>
+
+      <div class="flex items-center gap-2.5">
+        <a href="kubernetes_index.html"
+          class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-sky-300 hover:text-white bg-slate-900 border border-slate-800 hover:border-sky-500/40 transition-all">
+          <i data-lucide="book-open" class="w-3.5 h-3.5 text-sky-400"></i>
+          <span>K8s Fundamentals Hub</span>
+        </a>
+        <a href="kubernetes_architecture.html"
+          class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-amber-300 hover:text-white bg-slate-900 border border-slate-800 hover:border-amber-500/40 transition-all">
+          <i data-lucide="network" class="w-3.5 h-3.5 text-amber-400"></i>
+          <span>Cluster Architecture Lab</span>
+        </a>
+        <a href="../docker/docker_index.html"
+          class="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white bg-slate-900 border border-slate-800 hover:border-slate-700 transition-all">
+          <i data-lucide="container" class="w-3.5 h-3.5 text-sky-400"></i>
+          <span>Docker Hub</span>
+        </a>
+        <a href="../index.html"
+          class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white bg-slate-900 border border-slate-800 hover:border-slate-700 transition-all">
+          <i data-lucide="home" class="w-3.5 h-3.5 text-slate-400"></i>
+          <span>All Modules</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- Sticky Sub-Navigation Bar -->
+    <div class="border-t border-slate-800/80 bg-slate-950/70 overflow-x-auto scrollbar-thin">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex items-center space-x-2 text-xs font-medium whitespace-nowrap">
+        <a href="#manifest-anatomy" class="px-3 py-1 rounded-md text-sky-300 hover:bg-sky-950/40 border border-sky-500/20 transition-colors">1. Schema Anatomy (metadata, spec, status)</a>
+        <a href="#labels-matchlabels" class="px-3 py-1 rounded-md text-purple-300 hover:bg-purple-950/40 border border-purple-500/20 transition-colors">2. labels &amp; matchLabels</a>
+        <a href="#deployment-vs-statefulset" class="px-3 py-1 rounded-md text-amber-300 hover:bg-amber-950/40 border border-amber-500/20 transition-colors">3. Deployment vs StatefulSet</a>
+        <a href="#manifest-studio" class="px-3 py-1 rounded-md text-emerald-300 hover:bg-emerald-950/40 border border-emerald-500/20 transition-colors">4. Sequential YAML Studio (01-07)</a>
+        <a href="#reconciliation-simulator" class="px-3 py-1 rounded-md text-rose-300 hover:bg-rose-950/40 border border-rose-500/20 transition-colors">5. Live Reconciliation Engine</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- ── Main Content Container ──────────────────────────────────── -->
+  <main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 w-full space-y-16">
+
+    <!-- ── Hero Banner ─────────────────────────────────────────── -->
+    <div class="glass-panel p-8 sm:p-10 rounded-3xl border border-indigo-500/30 bg-gradient-to-br from-indigo-950/40 via-slate-900 to-slate-950 relative overflow-hidden group space-y-6">
+      <div class="absolute -right-20 -bottom-20 w-80 h-80 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none group-hover:bg-indigo-500/20 transition-all duration-700"></div>
+
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative z-10">
+        <div class="space-y-3 max-w-3xl">
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-1 rounded text-xs font-mono font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 flex items-center gap-1.5">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5 text-indigo-400"></i> DECLARATIVE INFRASTRUCTURE AS CODE
+            </span>
+            <span class="text-xs text-slate-400 font-mono">Desired State • Autonomous Reconciliation • Zero Drift</span>
+          </div>
+
+          <h1 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white tracking-tight">
+            Kubernetes Declarative YAML Architecture &amp; Manifest Studio
+          </h1>
+
+          <p class="text-slate-300 text-sm sm:text-base leading-relaxed">
+            In Kubernetes, you never execute imperative run commands in production. You declare your desired target state in structured YAML files. The Kubernetes control plane continuously reads your intent (<code class="text-emerald-300 font-mono">spec</code>) and actively reconciles cluster reality (<code class="text-amber-300 font-mono">status</code>) around the clock.
+          </p>
+        </div>
+
+        <div class="flex flex-col sm:flex-row lg:flex-col gap-3 self-start lg:self-center">
+          <a href="#manifest-studio"
+            class="px-6 py-3 rounded-2xl text-xs font-mono font-bold bg-gradient-to-r from-indigo-500 to-indigo-400 hover:from-indigo-400 hover:to-indigo-300 text-slate-950 shadow-xl shadow-indigo-500/20 transition-all flex items-center justify-center gap-2">
+            <span>Explore 7 Sequential Manifests</span>
+            <i data-lucide="arrow-down" class="w-4 h-4"></i>
+          </a>
+          <a href="kubernetes_index.html"
+            class="px-5 py-3 rounded-2xl text-xs font-mono font-bold bg-slate-900 border border-slate-700 hover:border-slate-600 text-slate-300 hover:text-white transition-all flex items-center justify-center gap-2">
+            <i data-lucide="arrow-left" class="w-4 h-4"></i>
+            <span>Return to K8s Hub</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- Quick Metrics Grid -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-3 pt-2 relative z-10 text-xs font-mono">
+        <div class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800 space-y-1">
+          <span class="text-sky-400 font-bold flex items-center gap-1.5">
+            <i data-lucide="code" class="w-4 h-4"></i> 4-Part Schema
+          </span>
+          <p class="text-slate-400 text-[11px]">apiVersion, kind, metadata, spec &amp; K8s auto-managed status.</p>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800 space-y-1">
+          <span class="text-purple-400 font-bold flex items-center gap-1.5">
+            <i data-lucide="tag" class="w-4 h-4"></i> Decoupled Selectors
+          </span>
+          <p class="text-slate-400 text-[11px]">labels and matchLabels 3-way binding across Pods, Controllers &amp; Svcs.</p>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800 space-y-1">
+          <span class="text-amber-400 font-bold flex items-center gap-1.5">
+            <i data-lucide="database" class="w-4 h-4"></i> DB Persistence
+          </span>
+          <p class="text-slate-400 text-[11px]">StatefulSet volumeClaimTemplates guarantees safe reattachment.</p>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800 space-y-1">
+          <span class="text-emerald-400 font-bold flex items-center gap-1.5">
+            <i data-lucide="layers" class="w-4 h-4"></i> 7 Sequence Manifests
+          </span>
+          <p class="text-slate-400 text-[11px]">From ConfigMaps &amp; PVs to Deployments, Services, Ingress &amp; HPA.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Section 1: Schema Anatomy & The Reconciliation Loop ────── -->
+    <section id="manifest-anatomy" class="space-y-6">
+      <div class="border-b border-slate-800 pb-4 flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+          <span class="text-xs font-mono font-bold tracking-wider uppercase text-sky-400">Pillar 1: Structural Schema</span>
+          <h2 class="text-2xl sm:text-3xl font-bold text-white mt-1">Anatomy of Every Manifest: metadata, spec &amp; status</h2>
+          <p class="text-slate-400 text-sm mt-1 max-w-3xl">
+            Every Kubernetes resource manifest adheres to a uniform contract. Understanding the division of responsibility between the developer-written <code class="text-emerald-300 font-mono">spec</code> and the Kubernetes-maintained <code class="text-amber-300 font-mono">status</code> is the single most vital concept in cloud-native operations.
+          </p>
+        </div>
+        <span class="text-xs font-mono px-3 py-1 rounded-full bg-sky-500/10 text-sky-300 border border-sky-500/30">The 4 Top-Level Keys</span>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-4 gap-6 items-stretch">
+        <!-- 1. apiVersion & kind -->
+        <div class="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-3 flex flex-col justify-between">
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-mono font-bold text-purple-400">01. apiVersion &amp; kind</span>
+              <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-purple-950 text-purple-300">Schema Contract</span>
+            </div>
+            <h3 class="text-base font-bold text-white">API Group &amp; Resource Type</h3>
+            <p class="text-xs text-slate-300 leading-relaxed">
+              Tells the Kubernetes API Server which API endpoint validates this schema and what kind of cluster resource to construct.
+            </p>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-950 border border-slate-800/80 font-mono text-[11px] text-slate-300 space-y-1">
+            <div><span class="text-purple-400">apiVersion</span>: <span class="text-emerald-300">apps/v1</span></div>
+            <div><span class="text-purple-400">kind</span>: <span class="text-amber-300 font-bold">Deployment</span></div>
+          </div>
+        </div>
+
+        <!-- 2. metadata -->
+        <div class="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-3 flex flex-col justify-between">
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-mono font-bold text-sky-400">02. metadata</span>
+              <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-sky-950 text-sky-300">Identity &amp; Scoping</span>
+            </div>
+            <h3 class="text-base font-bold text-white">Identity, Scope &amp; Tags</h3>
+            <p class="text-xs text-slate-300 leading-relaxed">
+              Assigns a unique identifier within a namespace, stamps organization labels for queries, and holds tool annotations.
+            </p>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-950 border border-slate-800/80 font-mono text-[11px] text-slate-300 space-y-1">
+            <div><span class="text-sky-400">metadata</span>:</div>
+            <div class="pl-3"><span class="text-sky-400">name</span>: <span class="text-white">payment-api</span></div>
+            <div class="pl-3"><span class="text-sky-400">namespace</span>: <span class="text-white">production</span></div>
+            <div class="pl-3"><span class="text-sky-400">labels</span>: { <span class="text-sky-300">app</span>: <span class="text-emerald-300">pay</span> }</div>
+          </div>
+        </div>
+
+        <!-- 3. spec -->
+        <div class="p-5 rounded-2xl bg-emerald-950/20 border border-emerald-500/40 space-y-3 flex flex-col justify-between">
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-mono font-bold text-emerald-400">03. spec (Desired State)</span>
+              <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-500/30">Developer Writes</span>
+            </div>
+            <h3 class="text-base font-bold text-white">What You Want to Exist</h3>
+            <p class="text-xs text-slate-300 leading-relaxed">
+              Written explicitly by engineers. Specifies target pod replicas, container images, port bindings, volume mounts, and probe parameters. Stored immutably in <code class="text-emerald-300">etcd</code>.
+            </p>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-950 border border-emerald-500/30 font-mono text-[11px] text-slate-300 space-y-1">
+            <div><span class="text-rose-400 font-bold">spec</span>:</div>
+            <div class="pl-3"><span class="text-rose-400">replicas</span>: <span class="text-amber-400 font-bold">3</span></div>
+            <div class="pl-3"><span class="text-indigo-400">template</span>: { ... }</div>
+          </div>
+        </div>
+
+        <!-- 4. status -->
+        <div class="p-5 rounded-2xl bg-amber-950/20 border border-amber-500/40 space-y-3 flex flex-col justify-between">
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-mono font-bold text-amber-400">04. status (Observed State)</span>
+              <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-500/30">K8s Auto-Creates!</span>
+            </div>
+            <h3 class="text-base font-bold text-white">Live Cluster Reality</h3>
+            <p class="text-xs text-slate-300 leading-relaxed">
+              <strong class="text-amber-300">Never written by engineers!</strong> Kubernetes controllers and node kubelets continuously write real-time health telemetry here: actual running replicas, assigned pod IPs, and probe condition timestamps.
+            </p>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-950 border border-amber-500/30 font-mono text-[11px] text-slate-300 space-y-1">
+            <div><span class="text-amber-400 font-bold">status</span>:</div>
+            <div class="pl-3"><span class="text-amber-400">readyReplicas</span>: <span class="text-white">3</span></div>
+            <div class="pl-3"><span class="text-amber-400">availableReplicas</span>: <span class="text-white">3</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Section 2: labels & matchLabels ────────────────────────── -->
+    <section id="labels-matchlabels" class="space-y-6">
+      <div class="border-b border-slate-800 pb-4 flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+          <span class="text-xs font-mono font-bold tracking-wider uppercase text-purple-400">Pillar 2: Loose Coupling</span>
+          <h2 class="text-2xl sm:text-3xl font-bold text-white mt-1">Why labels and matchLabels Are Used</h2>
+          <p class="text-slate-400 text-sm mt-1 max-w-3xl">
+            Pods are completely ephemeral and receive dynamic IP addresses that change unpredictably. Hardcoding pod IPs or container names breaks immediately. Kubernetes solves this by introducing a decoupled 3-way Label Selector bridge.
+          </p>
+        </div>
+        <span class="text-xs font-mono px-3 py-1 rounded-full bg-purple-500/10 text-purple-300 border border-purple-500/30">Dynamic Service Discovery</span>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- 1. Pods declare labels -->
+        <div class="glass-panel p-6 rounded-2xl border border-slate-800 space-y-3">
+          <div class="flex items-center gap-2 text-emerald-400 font-bold font-mono text-sm">
+            <span class="w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-300 flex items-center justify-center text-xs">1</span>
+            <span>Pods Declare metadata.labels</span>
+          </div>
+          <p class="text-xs text-slate-300 leading-relaxed">
+            Every Pod has arbitrary key-value badges stamped onto its metadata. These tags describe environment, app name, tier, and release channel.
+          </p>
+          <div class="p-3.5 rounded-xl bg-slate-950 border border-slate-800 font-mono text-xs text-slate-300 space-y-1">
+            <div class="text-slate-500"># Inside Pod template.metadata:</div>
+            <div><span class="text-sky-400">labels</span>:</div>
+            <div class="pl-4"><span class="text-sky-400">app</span>: <span class="text-emerald-300">payment-api</span></div>
+            <div class="pl-4"><span class="text-sky-400">tier</span>: <span class="text-emerald-300">backend</span></div>
+          </div>
+        </div>
+
+        <!-- 2. Controller matchLabels -->
+        <div class="glass-panel p-6 rounded-2xl border border-slate-800 space-y-3">
+          <div class="flex items-center gap-2 text-sky-400 font-bold font-mono text-sm">
+            <span class="w-6 h-6 rounded-full bg-sky-500/20 text-sky-300 flex items-center justify-center text-xs">2</span>
+            <span>Controllers Declare matchLabels</span>
+          </div>
+          <p class="text-xs text-slate-300 leading-relaxed">
+            Deployments and StatefulSets declare <code class="text-sky-300 font-mono">spec.selector.matchLabels</code>. This tells the controller: <em>"Find all pods matching these exact tags and ensure N instances exist at all times."</em>
+          </p>
+          <div class="p-3.5 rounded-xl bg-slate-950 border border-slate-800 font-mono text-xs text-slate-300 space-y-1">
+            <div class="text-slate-500"># Inside Deployment spec.selector:</div>
+            <div><span class="text-rose-400">matchLabels</span>:</div>
+            <div class="pl-4"><span class="text-sky-400">app</span>: <span class="text-emerald-300">payment-api</span></div>
+            <div class="pl-4"><span class="text-sky-400">tier</span>: <span class="text-emerald-300">backend</span></div>
+          </div>
+        </div>
+
+        <!-- 3. Service spec.selector -->
+        <div class="glass-panel p-6 rounded-2xl border border-slate-800 space-y-3">
+          <div class="flex items-center gap-2 text-indigo-400 font-bold font-mono text-sm">
+            <span class="w-6 h-6 rounded-full bg-indigo-500/20 text-indigo-300 flex items-center justify-center text-xs">3</span>
+            <span>Services Declare spec.selector</span>
+          </div>
+          <p class="text-xs text-slate-300 leading-relaxed">
+            A Service provides a single stable internal DNS name and virtual IP. It queries all pods with matching labels to populate its endpoint list, balancing traffic without caring which node they reside on.
+          </p>
+          <div class="p-3.5 rounded-xl bg-slate-950 border border-slate-800 font-mono text-xs text-slate-300 space-y-1">
+            <div class="text-slate-500"># Inside Service spec:</div>
+            <div><span class="text-rose-400">selector</span>:</div>
+            <div class="pl-4"><span class="text-sky-400">app</span>: <span class="text-emerald-300">payment-api</span></div>
+            <div class="pl-4"><span class="text-sky-400">tier</span>: <span class="text-emerald-300">backend</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Section 3: Deployment vs StatefulSet ────────────────────── -->
+    <section id="deployment-vs-statefulset" class="space-y-6">
+      <div class="border-b border-slate-800 pb-4 flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+          <span class="text-xs font-mono font-bold tracking-wider uppercase text-amber-400">Pillar 3: Workload Archetypes</span>
+          <h2 class="text-2xl sm:text-3xl font-bold text-white mt-1">Deployment (Stateless) vs. StatefulSet (Stateful / Databases)</h2>
+          <p class="text-slate-400 text-sm mt-1 max-w-3xl">
+            Deploying a database with a standard Deployment causes split-brain data corruption. StatefulSet provides the exact primitives required by clustered data stores: deterministic ordinal identities and dedicated per-pod volume reattachment.
+          </p>
+        </div>
+        <span class="text-xs font-mono px-3 py-1 rounded-full bg-amber-500/10 text-amber-300 border border-amber-500/30">Architectural Decision Matrix</span>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+        <!-- Deployment Deep-Dive -->
+        <div class="glass-panel p-6 rounded-2xl border border-emerald-500/30 space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+            <span class="text-base font-bold text-emerald-400 flex items-center gap-2 font-mono">
+              <i data-lucide="copy" class="w-5 h-5"></i> Deployment (Stateless Workloads)
+            </span>
+            <span class="text-xs font-mono px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-500/30">Cattle Semantics</span>
+          </div>
+
+          <div class="space-y-3 text-xs text-slate-300 leading-relaxed">
+            <p>
+              A <strong>Deployment</strong> is the blueprint of a Pod for <strong>stateless workloads</strong> (Nginx, Go APIs, Node.js microservices).
+            </p>
+            <ul class="space-y-2 list-disc list-inside text-slate-300">
+              <li><strong class="text-white">Interchangeable "Cattle":</strong> Pods are named with random hash suffixes (e.g. <code class="text-emerald-300 font-mono">web-7b9f-xyz</code>). Any pod can serve any incoming HTTP request.</li>
+              <li><strong class="text-white">Storage:</strong> Pods share read-only ConfigMaps or use ephemeral scratch disks (<code class="text-white font-mono">emptyDir</code>). No individual pod owns a dedicated storage volume.</li>
+              <li><strong class="text-white">Scaling &amp; Upgrades:</strong> Parallel rolling updates. If a pod crashes, any replacement pod handles traffic identically with zero state loss.</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- StatefulSet Deep-Dive -->
+        <div class="glass-panel p-6 rounded-2xl border border-amber-500/30 space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+            <span class="text-base font-bold text-amber-400 flex items-center gap-2 font-mono">
+              <i data-lucide="database" class="w-5 h-5"></i> StatefulSet (Stateful / Databases)
+            </span>
+            <span class="text-xs font-mono px-2 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-500/30">Pets Semantics</span>
+          </div>
+
+          <div class="space-y-3 text-xs text-slate-300 leading-relaxed">
+            <p>
+              A <strong>StatefulSet</strong> manages stateful applications (PostgreSQL, MySQL, MongoDB, Redis, Kafka, ZooKeeper) that require persistent local state and stable network identities.
+            </p>
+            <ul class="space-y-2 list-disc list-inside text-slate-300">
+              <li><strong class="text-white">Deterministic Ordinal Identifiers:</strong> Pods are strictly named with fixed numbers (<code class="text-amber-300 font-mono">db-0, db-1, db-2</code>).</li>
+              <li><strong class="text-white">Ordered Sequential Scaling:</strong> Pod 0 must be healthy and running before Pod 1 starts. Scale-down terminates in strict reverse order (2, then 1, then 0).</li>
+              <li><strong class="text-white">Dedicated Storage via volumeClaimTemplates:</strong> As requested, databases need to connect to the right volumes/data. StatefulSet provisions an independent PVC for each replica (<code class="text-amber-200 font-mono">data-db-0, data-db-1</code>). If <code class="text-amber-300 font-mono">db-1</code> crashes and is moved to another worker node, Kubernetes <strong>always re-attaches data-db-1 to the new db-1 pod</strong>, preventing split-brain database corruption!</li>
+              <li><strong class="text-white">Headless Service:</strong> Pairs with <code class="text-white font-mono">clusterIP: None</code> to give each database replica a direct, addressable DNS record (<code class="text-amber-300 font-mono">db-0.db-headless.database.svc.cluster.local</code>).</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Section 4: Sequential Production YAML Manifest Studio ──── -->
+    <section id="manifest-studio" class="space-y-6">
+      <div class="border-b border-slate-800 pb-4 flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+          <span class="text-xs font-mono font-bold tracking-wider uppercase text-emerald-400">Pillar 4: Production Manifest Studio</span>
+          <h2 class="text-2xl sm:text-3xl font-bold text-white mt-1">All 7 Essential YAML Files in Deployment Sequence</h2>
+          <p class="text-slate-400 text-sm mt-1 max-w-3xl">
+            When setting up a Kubernetes microservice application, manifests must be applied in a logical execution sequence. Toggle through each tab to inspect production templates and architectural notes.
+          </p>
+        </div>
+        <div class="text-xs font-mono text-slate-400 flex items-center gap-2">
+          <span>Apply Order:</span>
+          <span class="px-2 py-0.5 rounded bg-slate-800 text-sky-300 font-bold">1 &rarr; 2 &rarr; 3 &rarr; 4 &rarr; 5 &rarr; 6 &rarr; 7</span>
+        </div>
+      </div>
+
+      <!-- Tab Buttons Navigation Bar -->
+      <div class="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-thin">
+        <button id="tab-btn-config-secret" onclick="switchYamlTab('config-secret')"
+          class="px-3.5 py-2 rounded-xl text-xs font-mono font-bold whitespace-nowrap transition-all flex items-center gap-2 bg-slate-900 border border-slate-800 text-slate-400 hover:text-white hover:border-slate-700">
+          <span class="w-5 h-5 rounded-full bg-slate-800 text-slate-300 flex items-center justify-center text-[10px]">01</span>
+          <span>ConfigMap &amp; Secret</span>
+        </button>
+
+        <button id="tab-btn-pv-pvc" onclick="switchYamlTab('pv-pvc')"
+          class="px-3.5 py-2 rounded-xl text-xs font-mono font-bold whitespace-nowrap transition-all flex items-center gap-2 bg-slate-900 border border-slate-800 text-slate-400 hover:text-white hover:border-slate-700">
+          <span class="w-5 h-5 rounded-full bg-slate-800 text-slate-300 flex items-center justify-center text-[10px]">02</span>
+          <span>PV &amp; PVC (Storage)</span>
+        </button>
+
+        <button id="tab-btn-deployment" onclick="switchYamlTab('deployment')"
+          class="px-3.5 py-2 rounded-xl text-xs font-mono font-bold whitespace-nowrap transition-all flex items-center gap-2 bg-k8s-500/20 border border-k8s-500/50 text-k8s-300">
+          <span class="w-5 h-5 rounded-full bg-k8s-500 text-white flex items-center justify-center text-[10px]">03</span>
+          <span>Deployment (Stateless)</span>
+        </button>
+
+        <button id="tab-btn-statefulset" onclick="switchYamlTab('statefulset')"
+          class="px-3.5 py-2 rounded-xl text-xs font-mono font-bold whitespace-nowrap transition-all flex items-center gap-2 bg-slate-900 border border-slate-800 text-slate-400 hover:text-white hover:border-slate-700">
+          <span class="w-5 h-5 rounded-full bg-slate-800 text-slate-300 flex items-center justify-center text-[10px]">04</span>
+          <span>StatefulSet (Databases)</span>
+        </button>
+
+        <button id="tab-btn-service" onclick="switchYamlTab('service')"
+          class="px-3.5 py-2 rounded-xl text-xs font-mono font-bold whitespace-nowrap transition-all flex items-center gap-2 bg-slate-900 border border-slate-800 text-slate-400 hover:text-white hover:border-slate-700">
+          <span class="w-5 h-5 rounded-full bg-slate-800 text-slate-300 flex items-center justify-center text-[10px]">05</span>
+          <span>Service (Networking)</span>
+        </button>
+
+        <button id="tab-btn-ingress" onclick="switchYamlTab('ingress')"
+          class="px-3.5 py-2 rounded-xl text-xs font-mono font-bold whitespace-nowrap transition-all flex items-center gap-2 bg-slate-900 border border-slate-800 text-slate-400 hover:text-white hover:border-slate-700">
+          <span class="w-5 h-5 rounded-full bg-slate-800 text-slate-300 flex items-center justify-center text-[10px]">06</span>
+          <span>Ingress (L7 Gateway)</span>
+        </button>
+
+        <button id="tab-btn-hpa" onclick="switchYamlTab('hpa')"
+          class="px-3.5 py-2 rounded-xl text-xs font-mono font-bold whitespace-nowrap transition-all flex items-center gap-2 bg-slate-900 border border-slate-800 text-slate-400 hover:text-white hover:border-slate-700">
+          <span class="w-5 h-5 rounded-full bg-slate-800 text-slate-300 flex items-center justify-center text-[10px]">07</span>
+          <span>HPA (Autoscaling)</span>
+        </button>
+      </div>
+
+      <!-- Studio Two-Column Manifest Inspector -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Left: Breakdown and Fields -->
+        <div class="lg:col-span-5 space-y-4">
+          <div class="glass-panel p-5 rounded-2xl border border-slate-800 space-y-3">
+            <div class="flex items-center justify-between flex-wrap gap-2">
+              <span id="yaml-seq-badge" class="text-[11px] font-mono px-2 py-0.5 rounded font-bold bg-sky-950 text-sky-300 border border-sky-500/30">Step 3 of 7 in Sequence</span>
+              <span id="yaml-kind-badge" class="text-[11px] font-mono px-2 py-0.5 rounded font-bold bg-emerald-950 text-emerald-300 border border-emerald-500/30">kind: Deployment</span>
+            </div>
+            <h4 id="yaml-manifest-title" class="text-lg font-bold text-white">Deployment: Stateless Workload Blueprint</h4>
+            <p id="yaml-manifest-desc" class="text-xs text-slate-300 leading-relaxed">
+              The standard workhorse controller for stateless microservices. Manages a ReplicaSet, ensures zero-downtime rolling upgrades, and provisions interchangeable pods.
+            </p>
+
+            <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-1">
+              <span class="text-[11px] font-bold text-amber-400 flex items-center gap-1 font-mono">
+                <i data-lucide="help-circle" class="w-3.5 h-3.5"></i> Why applied at this sequence step?
+              </span>
+              <p id="yaml-seq-reason" class="text-xs text-slate-400 leading-relaxed">
+                Applied after ConfigMaps/Secrets exist so that pods do not crash with CreateContainerConfigError upon boot.
+              </p>
+            </div>
+
+            <div class="p-3 rounded-xl bg-slate-950 border border-emerald-500/30 space-y-1">
+              <span class="text-[11px] font-bold text-emerald-400 flex items-center gap-1 font-mono">
+                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> spec vs status Dynamics:
+              </span>
+              <p id="yaml-spec-status-desc" class="text-xs text-slate-300 leading-relaxed">
+                spec.replicas: 3 is your declared goal. K8s continuously monitors pods and reports status.readyReplicas. If a node fails, the delta triggers immediate pod rescheduling.
+              </p>
+            </div>
+          </div>
+
+          <div class="glass-panel p-5 rounded-2xl border border-slate-800 space-y-3">
+            <span class="text-xs font-mono font-bold uppercase tracking-wider text-slate-400 block">Key YAML Fields Decoded</span>
+            <div id="yaml-fields-list" class="space-y-2">
+              <!-- Dynamically populated via switchYamlTab() -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Code Viewer -->
+        <div class="lg:col-span-7 glass-panel p-6 rounded-2xl border border-slate-800 space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-3 flex-wrap gap-2">
+            <div class="flex items-center gap-2">
+              <span class="w-3 h-3 rounded-full bg-rose-500/80"></span>
+              <span class="w-3 h-3 rounded-full bg-amber-500/80"></span>
+              <span class="w-3 h-3 rounded-full bg-emerald-500/80"></span>
+              <span id="yaml-file-name" class="ml-2 font-mono text-xs font-bold text-slate-300">03_deployment.yaml</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span id="yaml-api-badge" class="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-900 text-purple-300 border border-slate-700">apiVersion: apps/v1</span>
+              <button onclick="copyCurrentYaml()" id="btn-copy-yaml"
+                class="px-2.5 py-1 rounded-lg text-xs font-mono font-bold bg-slate-900 border border-slate-700 hover:border-sky-500 text-slate-300 hover:text-white transition-all flex items-center gap-1.5">
+                <i data-lucide="copy" class="w-3 h-3 text-sky-400"></i>
+                <span id="copy-text">Copy YAML</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="yaml-code-container" class="bg-slate-950 p-4 rounded-xl border border-slate-800/80 font-mono text-xs text-slate-300 space-y-0.5 overflow-x-auto max-h-[580px] scrollbar-thin">
+            <!-- Dynamically populated via switchYamlTab() -->
+          </div>
+
+          <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between text-xs font-mono">
+            <span class="text-slate-400 flex items-center gap-2">
+              <i data-lucide="terminal" class="w-3.5 h-3.5 text-emerald-400"></i>
+              <span id="yaml-cli-cmd">kubectl apply -f 03_deployment.yaml</span>
+            </span>
+            <span class="text-[10px] text-slate-500">Declarative apply</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Section 5: Live Autonomous Reconciliation Engine ───────── -->
+    <section id="reconciliation-simulator" class="glass-panel p-8 rounded-3xl border border-slate-800 space-y-6">
+      <div class="border-b border-slate-800 pb-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div>
+          <span class="text-xs font-mono font-bold uppercase tracking-wider text-indigo-400">Control Loop Visualizer</span>
+          <h3 class="text-xl sm:text-2xl font-bold text-white mt-1">Autonomous Reconciliation: spec vs status in Action</h3>
+          <p class="text-xs text-slate-400 mt-0.5">Click the simulation buttons below to watch the Kubernetes Control Plane detect state drift and restore equilibrium.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="triggerReconSim('crash')" id="btn-sim-recon-crash"
+            class="px-3.5 py-1.5 rounded-xl text-xs font-mono font-bold bg-rose-950/60 hover:bg-rose-900 border border-rose-500/40 text-rose-300 transition-all">
+            🚨 Kill 1 Pod
+          </button>
+          <button onclick="triggerReconSim('scale')" id="btn-sim-recon-scale"
+            class="px-3.5 py-1.5 rounded-xl text-xs font-mono font-bold bg-sky-950/60 hover:bg-sky-900 border border-sky-500/40 text-sky-300 transition-all">
+            ⚡ spec.replicas = 5
+          </button>
+          <button onclick="triggerReconSim('reset')" id="btn-sim-recon-reset"
+            class="px-3.5 py-1.5 rounded-xl text-xs font-mono font-bold bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 transition-all">
+            🔄 Reset Cluster
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 font-mono text-xs">
+        <div class="p-4 rounded-xl bg-slate-950 border border-emerald-500/30 space-y-2">
+          <span class="text-emerald-400 font-bold block">1. spec (Desired State)</span>
+          <div class="text-slate-300">replicas: <span id="recon-spec-count" class="text-white font-bold text-sm">3</span></div>
+          <div class="text-[11px] text-slate-500">Declared by engineer in YAML</div>
+        </div>
+
+        <div class="p-4 rounded-xl bg-slate-950 border border-amber-500/30 space-y-2">
+          <span class="text-amber-400 font-bold block">2. status (Observed State)</span>
+          <div class="text-slate-300">readyReplicas: <span id="recon-status-count" class="text-white font-bold text-sm">3</span></div>
+          <div class="text-[11px] text-slate-500">Reported automatically by kubelet</div>
+        </div>
+
+        <div class="p-4 rounded-xl bg-slate-950 border border-indigo-500/30 space-y-2">
+          <span class="text-indigo-400 font-bold block">3. Reconciliation Delta</span>
+          <div class="text-slate-300">Delta = <span id="recon-delta-val" class="text-emerald-400 font-bold text-sm">0 (Healthy)</span></div>
+          <div id="recon-status-badge" class="text-[11px] text-emerald-400">Cluster matches declared spec</div>
+        </div>
+      </div>
+
+      <div id="recon-console" class="p-4 rounded-xl bg-slate-950 border border-slate-800/80 font-mono text-xs text-slate-300 space-y-1">
+        <span class="text-sky-400">[reconciler]</span> Control loop operational. Current status matches desired spec.
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ── Footer ─────────────────────────────────────────────────── -->
+  <footer class="bg-slate-950 border-t border-slate-800 py-10 mt-16 text-slate-400 text-xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div class="flex items-center gap-2">
+        <i data-lucide="shield-check" class="w-4 h-4 text-k8s-400"></i>
+        <span>Kubernetes Declarative Learning Lab • DevOps Refresher Curriculum</span>
+      </div>
+      <div class="flex items-center gap-4">
+        <a href="kubernetes_index.html" class="hover:text-white transition-colors">Kubernetes Hub</a>
+        <a href="kubernetes_architecture.html" class="hover:text-white transition-colors">Cluster Architecture</a>
+        <a href="../docker/docker_index.html" class="hover:text-white transition-colors">Docker Modules</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ── Interactive JavaScript Logic ──────────────────────────── -->
+  <script>
+    let currentYamlKey = 'deployment';
+
+    const yamlManifestData = {
+      'config-secret': {
+        seq: 'Step 1 of 7 in Sequence',
+        seqClass: 'bg-amber-950 text-amber-300 border-amber-500/30',
+        title: 'ConfigMap & Secret: Decoupled Application State',
+        kind: 'ConfigMap & Secret',
+        apiVersion: 'v1 (Core)',
+        filename: '01_configmap_secret.yaml',
+        cli: 'kubectl apply -f 01_configmap_secret.yaml',
+        desc: 'Decouples application configuration, database connection strings, and sensitive credentials from container image builds. Keeps containers immutable and environment-agnostic.',
+        seqReason: 'Must be applied first because workload pods that reference these keys via envFrom or volume mounts will fail to start (CreateContainerConfigError) if they do not exist.',
+        specVsStatus: 'ConfigMaps and Secrets store data directly in the data block. Secrets store values in Base64 encoding to prevent plaintext exposure.',
+        fields: [
+          { name: 'data (ConfigMap)', desc: 'Plaintext key-value configuration pairs (e.g. PORT, LOG_LEVEL, DB_HOST).' },
+          { name: 'data (Secret)', desc: 'Base64-encoded strings (e.g. echo -n "secretPass" | base64) for secure token & password storage.' },
+          { name: 'envFrom / configMapRef', desc: 'Allows downstream Deployment/Pod manifests to bulk inject all keys as environment variables automatically.' }
+        ],
+        codeHtml: `<div><span class="text-slate-500"># ─────────────────────────────────────────────────────────────</span></div>
+<div><span class="text-slate-500"># Step 1: ConfigMap (Plaintext Application Configurations)</span></div>
+<div><span class="text-slate-500"># ─────────────────────────────────────────────────────────────</span></div>
+<div><span class="text-purple-400">apiVersion</span>: <span class="text-emerald-300">v1</span></div>
+<div><span class="text-purple-400">kind</span>: <span class="text-amber-300 font-bold">ConfigMap</span></div>
+<div><span class="text-sky-400">metadata</span>:</div>
+<div class="pl-4"><span class="text-sky-400">name</span>: <span class="text-white font-bold">payment-config</span></div>
+<div class="pl-4"><span class="text-sky-400">namespace</span>: <span class="text-white">production</span></div>
+<div><span class="text-rose-400 font-bold">data</span>:</div>
+<div class="pl-4"><span class="text-sky-400">APP_ENV</span>: <span class="text-emerald-300">"production"</span></div>
+<div class="pl-4"><span class="text-sky-400">PORT</span>: <span class="text-emerald-300">"8080"</span></div>
+<div class="pl-4"><span class="text-sky-400">LOG_LEVEL</span>: <span class="text-emerald-300">"info"</span></div>
+<div class="pl-4"><span class="text-sky-400">DB_HOST</span>: <span class="text-emerald-300">"postgres-headless.database.svc.cluster.local"</span> <span class="text-slate-500"># Stable DNS</span></div>
+<div><span class="text-slate-500">---</span></div>
+<div><span class="text-slate-500"># ─────────────────────────────────────────────────────────────</span></div>
+<div><span class="text-slate-500"># Step 1b: Secret (Base64-Encoded Confidential Credentials)</span></div>
+<div><span class="text-slate-500"># ─────────────────────────────────────────────────────────────</span></div>
+<div><span class="text-purple-400">apiVersion</span>: <span class="text-emerald-300">v1</span></div>
+<div><span class="text-purple-400">kind</span>: <span class="text-amber-300 font-bold">Secret</span></div>
+<div><span class="text-sky-400">metadata</span>:</div>
+<div class="pl-4"><span class="text-sky-400">name</span>: <span class="text-white font-bold">payment-secret</span></div>
+<div class="pl-4"><span class="text-sky-400">namespace</span>: <span class="text-white">production</span></div>
+<div><span class="text-purple-400">type</span>: <span class="text-emerald-300">Opaque</span></div>
+<div><span class="text-rose-400 font-bold">data</span>: <span class="text-slate-500"># Values must be Base64 encoded: echo -n 'password' | base64</span></div>
+<div class="pl-4"><span class="text-sky-400">DB_PASSWORD</span>: <span class="text-amber-300 font-bold">c3VwZXJTZWNyZXRQYXNzMTIz</span> <span class="text-slate-500"># 'superSecretPass123'</span></div>
+<div class="pl-4"><span class="text-sky-400">STRIPE_API_KEY</span>: <span class="text-amber-300 font-bold">c2tfbGl2ZV85OGEyMzQ5OGFmYQ==</span></div>`
+      },
+
+      'pv-pvc': {
+        seq: 'Step 2 of 7 in Sequence',
+        seqClass: 'bg-sky-950 text-sky-300 border-sky-500/30',
+        title: 'PV & PVC: Decoupled Cluster Storage Subsystem',
+        kind: 'PersistentVolume & Claim',
+        apiVersion: 'v1 (Core)',
+        filename: '02_pv_pvc.yaml',
+        cli: 'kubectl apply -f 02_pv_pvc.yaml',
+        desc: 'Decouples physical storage backends (AWS EBS, GCP Persistent Disk, local NVMe, NFS) from developer requests. Admins/Cloud CSI provision PVs; developers request storage via PVCs.',
+        seqReason: 'Must be created before stateful workloads start. Pods that declare volumeMounts mapped to a PVC will hang in ContainerCreating status until the PVC is successfully Bound to a PV.',
+        specVsStatus: 'In the PVC spec, the developer requests capacity: 50Gi and access mode. When matched, Kubernetes automatically updates status to phase: Bound.',
+        fields: [
+          { name: 'accessModes', desc: 'ReadWriteOnce (mounted by single node for read/write), ReadOnlyMany (shared read-only), or ReadWriteMany (shared read-write across multiple nodes via NFS).' },
+          { name: 'storageClassName', desc: 'Binds PVCs to specific storage backends (e.g. standard-ssd, fast-nvme).' },
+          { name: 'persistentVolumeReclaimPolicy', desc: 'Retain (keeps physical data even if PVC is deleted) vs Delete (wipes physical storage upon PVC destruction).' }
+        ],
+        codeHtml: `<div><span class="text-slate-500"># ─────────────────────────────────────────────────────────────</span></div>
+<div><span class="text-slate-500"># Part A: PersistentVolume (Cluster Storage Provisioned by Admin/CSI)</span></div>
+<div><span class="text-slate-500"># ─────────────────────────────────────────────────────────────</span></div>
+<div><span class="text-purple-400">apiVersion</span>: <span class="text-emerald-300">v1</span></div>
+<div><span class="text-purple-400">kind</span>: <span class="text-amber-300 font-bold">PersistentVolume</span></div>
+<div><span class="text-sky-400">metadata</span>:</div>
+<div class="pl-4"><span class="text-sky-400">name</span>: <span class="text-white font-bold">pv-ssd-storage-50gi</span></div>
+<div class="pl-4"><span class="text-sky-400">labels</span>:</div>
+<div class="pl-8"><span class="text-sky-400">type</span>: <span class="text-emerald-300">fast-ssd</span></div>
+<div><span class="text-rose-400 font-bold">spec</span>:</div>
+<div class="pl-4"><span class="text-rose-400">capacity</span>:</div>
+<div class="pl-8"><span class="text-sky-400">storage</span>: <span class="text-amber-400 font-bold">50Gi</span></div>
+<div class="pl-4"><span class="text-rose-400">accessModes</span>:</div>
+<div class="pl-8">- <span class="text-emerald-300">ReadWriteOnce</span> <span class="text-slate-500"># Read/write by a single node</span></div>
+<div class="pl-4"><span class="text-rose-400">persistentVolumeReclaimPolicy</span>: <span class="text-emerald-300">Retain</span> <span class="text-slate-500"># Data preserved</span></div>
+<div class="pl-4"><span class="text-rose-400">storageClassName</span>: <span class="text-emerald-300">"standard-ssd"</span></div>
+<div><span class="text-slate-500">---</span></div>
+<div><span class="text-slate-500"># ─────────────────────────────────────────────────────────────</span></div>
+<div><span class="text-slate-500"># Part B: PersistentVolumeClaim (Storage Request by Developer)</span></div>
+<div><span class="text-slate-500"># ─────────────────────────────────────────────────────────────</span></div>
+<div><span class="text-purple-400">apiVersion</span>: <span class="text-emerald-300">v1</span></div>
+<div><span class="text-purple-400">kind</span>: <span class="text-amber-300 font-bold">PersistentVolumeClaim</span></div>
+<div><span class="text-sky-400">metadata</span>:</div>
+<div class="pl-4"><span class="text-sky-400">name</span>: <span class="text-white font-bold">db-storage-claim</span></div>
+<div class="pl-4"><span class="text-sky-400">namespace</span>: <span class="text-white">database</span></div>
+<div><span class="text-rose-400 font-bold">spec</span>: <span class="text-slate-500"># Developer Request</span></div>
+<div class="pl-4"><span class="text-rose-400">accessModes</span>:</div>
+<div class="pl-8">- <span class="text-emerald-300">ReadWriteOnce</span></div>
+<div class="pl-4"><span class="text-rose-400">storageClassName</span>: <span class="text-emerald-300">"standard-ssd"</span></div>
+<div class="pl-4"><span class="text-rose-400">resources</span>:</div>
+<div class="pl-8"><span class="text-rose-400">requests</span>:</div>
+<div class="pl-12"><span class="text-sky-400">storage</span>: <span class="text-amber-400 font-bold">50Gi</span></div>
+<div><span class="text-slate-500"># ─────────────────────────────────────────────────────────────</span></div>
+<div><span class="text-slate-500"># status (AUTOMATICALLY POPULATED BY K8S CONTROLLER ONCE BOUND)</span></div>
+<div><span class="text-slate-500"># status:</span></div>
+<div><span class="text-slate-500">#   phase: Bound</span></div>
+<div><span class="text-slate-500">#   capacity:</span></div>
+<div><span class="text-slate-500">#     storage: 50Gi</span></div>`
+      },
+
+      'deployment': {
+        seq: 'Step 3 of 7 in Sequence',
+        seqClass: 'bg-emerald-950 text-emerald-300 border-emerald-500/30',
+        title: 'Deployment: Stateless Workload Blueprint',
+        kind: 'Deployment',
+        apiVersion: 'apps/v1',
+        filename: '03_deployment.yaml',
+        cli: 'kubectl apply -f 03_deployment.yaml',
+        desc: 'The blueprint for stateless workloads (Node.js, Go, Python APIs, Nginx). Pods are interchangeable "cattle" with randomized hash suffixes. If a pod crashes, any replacement pod handles incoming traffic.',
+        seqReason: 'Deployed once ConfigMaps/Secrets are ready. Provides the application backend before Services and Ingress are wired up to expose it.',
+        specVsStatus: 'You declare spec.replicas: 3 and desired image. K8s continuously reconciles: if a pod crashes or node fails, status.availableReplicas drops to 2, causing the controller to immediately create a replacement pod.',
+        fields: [
+          { name: 'spec.selector.matchLabels', desc: 'CRITICAL: Must exactly match template.metadata.labels! Tells the Deployment which pods it owns and governs.' },
+          { name: 'template (Pod Blueprint)', desc: 'The template from which all replica pods are manufactured, including container images, ports, and resource limits.' },
+          { name: 'liveness & readiness Probes', desc: 'Readiness prevents traffic from hitting boot-up pods; Liveness automatically restarts deadlocked containers.' },
+          { name: 'status (K8s Managed)', desc: 'Automatically maintained by kube-controller-manager: readyReplicas, updatedReplicas, and collision-free conditions.' }
+        ],
+        codeHtml: `<div><span class="text-purple-400">apiVersion</span>: <span class="text-emerald-300">apps/v1</span> <span class="text-slate-500"># Workload Controller API</span></div>
+<div><span class="text-purple-400">kind</span>: <span class="text-amber-300 font-bold">Deployment</span> <span class="text-slate-500"># Stateless Workload</span></div>
+<div><span class="text-sky-400">metadata</span>:</div>
+<div class="pl-4"><span class="text-sky-400">name</span>: <span class="text-white font-bold">payment-api-deployment</span></div>
+<div class="pl-4"><span class="text-sky-400">namespace</span>: <span class="text-white">production</span></div>
+<div class="pl-4"><span class="text-sky-400">labels</span>:</div>
+<div class="pl-8"><span class="text-sky-400">app</span>: <span class="text-emerald-300">payment-api</span></div>
+<div class="pl-8"><span class="text-sky-400">tier</span>: <span class="text-emerald-300">backend</span></div>
+<div><span class="text-rose-400 font-bold">spec</span>: <span class="text-slate-500"># <--- Desired Target State written by Engineer</span></div>
+<div class="pl-4"><span class="text-rose-400">replicas</span>: <span class="text-amber-400 font-bold">3</span> <span class="text-slate-500"># Desired Pod instances</span></div>
+<div class="pl-4"><span class="text-rose-400 font-bold">selector</span>: <span class="text-slate-500"># How Deployment tracks its pods</span></div>
+<div class="pl-8"><span class="text-rose-400">matchLabels</span>: <span class="text-slate-500"># MUST MATCH template.metadata.labels!</span></div>
+<div class="pl-12"><span class="text-sky-400">app</span>: <span class="text-emerald-300">payment-api</span></div>
+<div class="pl-12"><span class="text-sky-400">tier</span>: <span class="text-emerald-300">backend</span></div>
+<div class="pl-4"><span class="text-rose-400">strategy</span>:</div>
+<div class="pl-8"><span class="text-sky-400">type</span>: <span class="text-emerald-300">RollingUpdate</span> <span class="text-slate-500"># Zero downtime deployments</span></div>
+<div class="pl-4"><span class="text-indigo-400 font-bold">template</span>: <span class="text-slate-500"># The Pod Blueprint</span></div>
+<div class="pl-8"><span class="text-sky-400">metadata</span>:</div>
+<div class="pl-12"><span class="text-sky-400">labels</span>: <span class="text-slate-500"># Labels stamped onto each Pod</span></div>
+<div class="pl-16"><span class="text-sky-400">app</span>: <span class="text-emerald-300">payment-api</span></div>
+<div class="pl-16"><span class="text-sky-400">tier</span>: <span class="text-emerald-300">backend</span></div>
+<div class="pl-8"><span class="text-indigo-400">spec</span>:</div>
+<div class="pl-12"><span class="text-indigo-400">containers</span>:</div>
+<div class="pl-12">- <span class="text-sky-400">name</span>: <span class="text-white">payment-api</span></div>
+<div class="pl-14"><span class="text-sky-400">image</span>: <span class="text-emerald-300">payment-service:v2.4.1</span></div>
+<div class="pl-14"><span class="text-sky-400">ports</span>:</div>
+<div class="pl-14">- <span class="text-sky-400">containerPort</span>: <span class="text-amber-400">8080</span></div>
+<div class="pl-14"><span class="text-sky-400">envFrom</span>: <span class="text-slate-500"># Mounts ConfigMap & Secret created in Step 1</span></div>
+<div class="pl-14">- <span class="text-sky-400">configMapRef</span>: { <span class="text-sky-300">name</span>: <span class="text-white">payment-config</span> }</div>
+<div class="pl-14">- <span class="text-sky-400">secretRef</span>: { <span class="text-sky-300">name</span>: <span class="text-white">payment-secret</span> }</div>
+<div class="pl-14"><span class="text-sky-400">resources</span>:</div>
+<div class="pl-16"><span class="text-sky-400">limits</span>: { <span class="text-sky-300">cpu</span>: <span class="text-white">"500m"</span>, <span class="text-sky-300">memory</span>: <span class="text-white">"256Mi"</span> }</div>
+<div class="pl-16"><span class="text-sky-400">requests</span>: { <span class="text-sky-300">cpu</span>: <span class="text-white">"250m"</span>, <span class="text-sky-300">memory</span>: <span class="text-white">"128Mi"</span> }</div>
+<div class="pl-14"><span class="text-sky-400">readinessProbe</span>: <span class="text-slate-500"># Controls when Pod receives traffic</span></div>
+<div class="pl-16"><span class="text-sky-400">httpGet</span>: { <span class="text-sky-300">path</span>: <span class="text-white">"/ready"</span>, <span class="text-sky-300">port</span>: <span class="text-amber-400">8080</span> }</div>
+<div><span class="text-slate-500"># ─────────────────────────────────────────────────────────────</span></div>
+<div><span class="text-slate-500"># status (AUTOMATICALLY GENERATED & MANAGED BY KUBERNETES)</span></div>
+<div><span class="text-slate-500"># status:</span></div>
+<div><span class="text-slate-500">#   replicas: 3</span></div>
+<div><span class="text-slate-500">#   readyReplicas: 3</span></div>
+<div><span class="text-slate-500">#   availableReplicas: 3</span></div>`
+      },
+
+      'statefulset': {
+        seq: 'Step 4 of 7 in Sequence',
+        seqClass: 'bg-amber-950 text-amber-300 border-amber-500/30',
+        title: 'StatefulSet: Stateful Workload Blueprint (Databases)',
+        kind: 'StatefulSet',
+        apiVersion: 'apps/v1',
+        filename: '04_statefulset.yaml',
+        cli: 'kubectl apply -f 04_statefulset.yaml',
+        desc: 'Specialized controller for stateful applications (PostgreSQL, MySQL, Redis, MongoDB, Kafka). Provides stable ordinal pod names (db-0, db-1), ordered startup, and dedicated storage per pod via volumeClaimTemplates.',
+        seqReason: 'Deployed alongside or after persistent storage classes are configured. Databases must be initialized before frontend and consumer microservices attempt connection handshakes.',
+        specVsStatus: 'In spec, serviceName references a Headless Service and volumeClaimTemplates defines storage parameters. K8s maintains status with currentRevision and updatedReplicas.',
+        fields: [
+          { name: 'serviceName (Headless Service)', desc: 'Required! Governs network domain of the StatefulSet. Enables individual DNS addresses: db-0.postgres-headless.database.svc.cluster.local.' },
+          { name: 'volumeClaimTemplates', desc: 'CRITICAL: Automatically stamps out dedicated PVCs (e.g. data-db-0, data-db-1) for each ordinal replica. Re-attaches to the exact same disk if pod migrates!' },
+          { name: 'Deterministic Ordinal IDs', desc: 'Pods are strictly named postgres-0, postgres-1, postgres-2. Pod 0 starts first; Pod 1 starts only after 0 is Healthy.' }
+        ],
+        codeHtml: `<div><span class="text-purple-400">apiVersion</span>: <span class="text-emerald-300">apps/v1</span></div>
+<div><span class="text-purple-400">kind</span>: <span class="text-amber-300 font-bold">StatefulSet</span> <span class="text-slate-500"># Stateful Database Controller</span></div>
+<div><span class="text-sky-400">metadata</span>:</div>
+<div class="pl-4"><span class="text-sky-400">name</span>: <span class="text-white font-bold">postgres-cluster</span></div>
+<div class="pl-4"><span class="text-sky-400">namespace</span>: <span class="text-white">database</span></div>
+<div class="pl-4"><span class="text-sky-400">labels</span>:</div>
+<div class="pl-8"><span class="text-sky-400">app</span>: <span class="text-emerald-300">postgres</span></div>
+<div><span class="text-rose-400 font-bold">spec</span>:</div>
+<div class="pl-4"><span class="text-rose-400 font-bold">serviceName</span>: <span class="text-emerald-300">"postgres-headless"</span> <span class="text-slate-500"># Headless service for direct DNS</span></div>
+<div class="pl-4"><span class="text-rose-400">replicas</span>: <span class="text-amber-400 font-bold">3</span> <span class="text-slate-500"># Spawns postgres-0, postgres-1, postgres-2</span></div>
+<div class="pl-4"><span class="text-rose-400">selector</span>:</div>
+<div class="pl-8"><span class="text-rose-400">matchLabels</span>:</div>
+<div class="pl-12"><span class="text-sky-400">app</span>: <span class="text-emerald-300">postgres</span></div>
+<div class="pl-4"><span class="text-indigo-400 font-bold">template</span>:</div>
+<div class="pl-8"><span class="text-sky-400">metadata</span>:</div>
+<div class="pl-12"><span class="text-sky-400">labels</span>:</div>
+<div class="pl-16"><span class="text-sky-400">app</span>: <span class="text-emerald-300">postgres</span></div>
+<div class="pl-8"><span class="text-indigo-400">spec</span>:</div>
+<div class="pl-12"><span class="text-indigo-400">containers</span>:</div>
+<div class="pl-12">- <span class="text-sky-400">name</span>: <span class="text-white">postgresql</span></div>
+<div class="pl-14"><span class="text-sky-400">image</span>: <span class="text-emerald-300">postgres:15-alpine</span></div>
+<div class="pl-14"><span class="text-sky-400">ports</span>:</div>
+<div class="pl-14">- <span class="text-sky-400">containerPort</span>: <span class="text-amber-400">5432</span></div>
+<div class="pl-16"><span class="text-sky-400">name</span>: <span class="text-emerald-300">postgres</span></div>
+<div class="pl-14"><span class="text-sky-400">volumeMounts</span>: <span class="text-slate-500"># Mounts dedicated volume per pod</span></div>
+<div class="pl-14">- <span class="text-sky-400">name</span>: <span class="text-white">postgres-data</span></div>
+<div class="pl-16"><span class="text-sky-400">mountPath</span>: <span class="text-emerald-300">/var/lib/postgresql/data</span></div>
+<div><span class="text-slate-500"># ─────────────────────────────────────────────────────────────</span></div>
+<div><span class="text-slate-500"># volumeClaimTemplates: The Core Superpower of StatefulSets</span></div>
+<div><span class="text-slate-500"># Automatically provisions a unique PVC for each ordinal replica:</span></div>
+<div><span class="text-slate-500"># postgres-data-postgres-0, postgres-data-postgres-1, etc.</span></div>
+<div><span class="text-slate-500"># ─────────────────────────────────────────────────────────────</span></div>
+<div><span class="text-rose-400 font-bold">volumeClaimTemplates</span>:</div>
+<div>- <span class="text-sky-400">metadata</span>:</div>
+<div class="pl-4"><span class="text-sky-400">name</span>: <span class="text-white font-bold">postgres-data</span></div>
+<div class="pl-2"><span class="text-rose-400">spec</span>:</div>
+<div class="pl-4"><span class="text-rose-400">accessModes</span>: [ <span class="text-emerald-300">"ReadWriteOnce"</span> ]</div>
+<div class="pl-4"><span class="text-rose-400">storageClassName</span>: <span class="text-emerald-300">"standard-ssd"</span></div>
+<div class="pl-4"><span class="text-rose-400">resources</span>:</div>
+<div class="pl-8"><span class="text-rose-400">requests</span>:</div>
+<div class="pl-12"><span class="text-sky-400">storage</span>: <span class="text-amber-400 font-bold">50Gi</span></div>`
+      },
+
+      'service': {
+        seq: 'Step 5 of 7 in Sequence',
+        seqClass: 'bg-indigo-950 text-indigo-300 border-indigo-500/30',
+        title: 'Service: Stable Virtual IP & DNS Service Discovery',
+        kind: 'Service',
+        apiVersion: 'v1 (Core)',
+        filename: '05_service.yaml',
+        cli: 'kubectl apply -f 05_service.yaml',
+        desc: 'Provides a stable virtual IP (ClusterIP) and internal DNS entry (e.g. payment-service.production.svc.cluster.local) that survives pod restarts. Dynamically balances TCP/UDP traffic across backend pods matching its selector.',
+        seqReason: 'Created after Deployments/StatefulSets so that its label selector immediately matches existing running pods and dynamically populates Endpoints.',
+        specVsStatus: 'In spec, selector: { app: payment-api } tells K8s which pods to route to. K8s controller watches pods and populates EndpointSlices. For LoadBalancer services, status reports the external cloud IP.',
+        fields: [
+          { name: 'spec.selector', desc: 'CRITICAL: Binds to metadata.labels on target Pods. If labels do not match, Service receives 0 endpoints and returns 503!' },
+          { name: 'port vs targetPort', desc: 'port: The port the Service listens on inside the cluster. targetPort: The container port the application is actually listening on.' },
+          { name: 'ClusterIP vs NodePort vs LoadBalancer', desc: 'ClusterIP: internal only (default). NodePort: exposes static port (30000-32767) on each node IP. LoadBalancer: spins up AWS NLB / GCP LB.' }
+        ],
+        codeHtml: `<div><span class="text-purple-400">apiVersion</span>: <span class="text-emerald-300">v1</span></div>
+<div><span class="text-purple-400">kind</span>: <span class="text-amber-300 font-bold">Service</span> <span class="text-slate-500"># Internal DNS & Load Balancer</span></div>
+<div><span class="text-sky-400">metadata</span>:</div>
+<div class="pl-4"><span class="text-sky-400">name</span>: <span class="text-white font-bold">payment-service</span></div>
+<div class="pl-4"><span class="text-sky-400">namespace</span>: <span class="text-white">production</span></div>
+<div class="pl-4"><span class="text-sky-400">labels</span>:</div>
+<div class="pl-8"><span class="text-sky-400">app</span>: <span class="text-emerald-300">payment-api</span></div>
+<div><span class="text-rose-400 font-bold">spec</span>:</div>
+<div class="pl-4"><span class="text-rose-400">type</span>: <span class="text-emerald-300">ClusterIP</span> <span class="text-slate-500"># Internal virtual IP accessible cluster-wide</span></div>
+<div class="pl-4"><span class="text-rose-400 font-bold">selector</span>: <span class="text-slate-500"># Matches Pods with these exact labels!</span></div>
+<div class="pl-8"><span class="text-sky-400">app</span>: <span class="text-emerald-300">payment-api</span></div>
+<div class="pl-8"><span class="text-sky-400">tier</span>: <span class="text-emerald-300">backend</span></div>
+<div class="pl-4"><span class="text-rose-400 font-bold">ports</span>:</div>
+<div class="pl-4">- <span class="text-sky-400">name</span>: <span class="text-emerald-300">http</span></div>
+<div class="pl-6"><span class="text-sky-400">protocol</span>: <span class="text-emerald-300">TCP</span></div>
+<div class="pl-6"><span class="text-sky-400">port</span>: <span class="text-amber-400 font-bold">80</span> <span class="text-slate-500"># Port that other pods call: http://payment-service:80</span></div>
+<div class="pl-6"><span class="text-sky-400">targetPort</span>: <span class="text-amber-400 font-bold">8080</span> <span class="text-slate-500"># Actual container port inside Pod</span></div>
+<div><span class="text-slate-500"># ─────────────────────────────────────────────────────────────</span></div>
+<div><span class="text-slate-500"># How DNS Resolution Works in Kubernetes:</span></div>
+<div><span class="text-slate-500"># CoreDNS registers: payment-service.production.svc.cluster.local</span></div>
+<div><span class="text-slate-500"># kube-proxy writes iptables/IPVS rules to load balance traffic!</span></div>`
+      },
+
+      'ingress': {
+        seq: 'Step 6 of 7 in Sequence',
+        seqClass: 'bg-purple-950 text-purple-300 border-purple-500/30',
+        title: 'Ingress: Layer 7 HTTP Routing & TLS Termination',
+        kind: 'Ingress',
+        apiVersion: 'networking.k8s.io/v1',
+        filename: '06_ingress.yaml',
+        cli: 'kubectl apply -f 06_ingress.yaml',
+        desc: 'Acts as the reverse proxy (Nginx, Traefik, HAProxy) at cluster perimeter. Routes external HTTP/HTTPS requests to internal Services based on hostnames and URL paths. Handles SSL/TLS termination.',
+        seqReason: 'Applied after Services are established. Serves as the public door connecting external internet traffic into the internal Service mesh.',
+        specVsStatus: 'In spec, rules dictate domain names and URL paths. The Ingress Controller inspects the manifest and updates status with the allocated external IP/DNS of the load balancer.',
+        fields: [
+          { name: 'ingressClassName', desc: 'Identifies which Ingress Controller (e.g. nginx, alb, traefik) interprets and executes these routing rules.' },
+          { name: 'spec.tls', desc: 'Defines hostname and secretName where TLS certificate and private key are stored (often auto-generated by cert-manager).' },
+          { name: 'rules.host & paths', desc: 'Layer 7 URL routing: routes api.example.com/payment to payment-service, and api.example.com/ to frontend-webapp.' }
+        ],
+        codeHtml: `<div><span class="text-purple-400">apiVersion</span>: <span class="text-emerald-300">networking.k8s.io/v1</span></div>
+<div><span class="text-purple-400">kind</span>: <span class="text-amber-300 font-bold">Ingress</span> <span class="text-slate-500"># Layer 7 Gateway & Reverse Proxy</span></div>
+<div><span class="text-sky-400">metadata</span>:</div>
+<div class="pl-4"><span class="text-sky-400">name</span>: <span class="text-white font-bold">production-ingress</span></div>
+<div class="pl-4"><span class="text-sky-400">namespace</span>: <span class="text-white">production</span></div>
+<div class="pl-4"><span class="text-sky-400">annotations</span>:</div>
+<div class="pl-8"><span class="text-sky-400">cert-manager.io/cluster-issuer</span>: <span class="text-emerald-300">"letsencrypt-prod"</span></div>
+<div class="pl-8"><span class="text-sky-400">nginx.ingress.kubernetes.io/ssl-redirect</span>: <span class="text-emerald-300">"true"</span></div>
+<div><span class="text-rose-400 font-bold">spec</span>:</div>
+<div class="pl-4"><span class="text-rose-400">ingressClassName</span>: <span class="text-emerald-300">nginx</span> <span class="text-slate-500"># Target ingress controller</span></div>
+<div class="pl-4"><span class="text-rose-400 font-bold">tls</span>: <span class="text-slate-500"># Automatic HTTPS SSL/TLS Termination</span></div>
+<div class="pl-4">- <span class="text-sky-400">hosts</span>:</div>
+<div class="pl-6">- <span class="text-emerald-300">api.company.com</span></div>
+<div class="pl-6"><span class="text-sky-400">secretName</span>: <span class="text-white">company-tls-cert</span></div>
+<div class="pl-4"><span class="text-rose-400 font-bold">rules</span>:</div>
+<div class="pl-4">- <span class="text-sky-400">host</span>: <span class="text-emerald-300">api.company.com</span></div>
+<div class="pl-6"><span class="text-rose-400">http</span>:</div>
+<div class="pl-8"><span class="text-rose-400">paths</span>:</div>
+<div class="pl-8">- <span class="text-sky-400">path</span>: <span class="text-emerald-300">/payment</span></div>
+<div class="pl-10"><span class="text-sky-400">pathType</span>: <span class="text-emerald-300">Prefix</span></div>
+<div class="pl-10"><span class="text-rose-400">backend</span>:</div>
+<div class="pl-12"><span class="text-rose-400">service</span>:</div>
+<div class="pl-14"><span class="text-sky-400">name</span>: <span class="text-white font-bold">payment-service</span> <span class="text-slate-500"># Routes to Step 5</span></div>
+<div class="pl-14"><span class="text-sky-400">port</span>: { <span class="text-sky-300">number</span>: <span class="text-amber-400">80</span> }</div>
+<div><span class="text-slate-500"># ─────────────────────────────────────────────────────────────</span></div>
+<div><span class="text-slate-500"># status (AUTOMATICALLY POPULATED BY INGRESS CONTROLLER)</span></div>
+<div><span class="text-slate-500"># status:</span></div>
+<div><span class="text-slate-500">#   loadBalancer:</span></div>
+<div><span class="text-slate-500">#     ingress: [{ ip: 198.51.100.24 }] # Public Edge IP</span></div>`
+      },
+
+      'hpa': {
+        seq: 'Step 7 of 7 in Sequence',
+        seqClass: 'bg-rose-950 text-rose-300 border-rose-500/30',
+        title: 'HPA: Horizontal Pod Autoscaler (Elastic Scalability)',
+        kind: 'HorizontalPodAutoscaler',
+        apiVersion: 'autoscaling/v2',
+        filename: '07_hpa.yaml',
+        cli: 'kubectl apply -f 07_hpa.yaml',
+        desc: 'Automatically scales the number of pod replicas in a Deployment or StatefulSet based on observed CPU utilization, memory thresholds, or custom metrics (e.g. HTTP requests per second).',
+        seqReason: 'Configured last once workloads, services, and metric-server telemetry are operating. Autoscales the existing Deployment up and down dynamically.',
+        specVsStatus: 'In spec, minReplicas: 2, maxReplicas: 10 and averageUtilization: 70% are declared. In status, K8s continuously outputs currentReplicas and live metric telemetry (e.g. current CPU 45%).',
+        fields: [
+          { name: 'scaleTargetRef', desc: 'CRITICAL: Binds directly to the workload controller (Deployment/StatefulSet) to mutate its spec.replicas field.' },
+          { name: 'averageUtilization', desc: 'Target CPU/Memory percentage. If average pod CPU exceeds 70%, HPA calculates: desired = ceil(current * (currentUtil / targetUtil)).' },
+          { name: 'behavior / stabilizationWindowSeconds', desc: 'Cooldown delay (e.g. 300s on scale-down) to prevent rapid thrashing or flapping when traffic fluctuates.' }
+        ],
+        codeHtml: `<div><span class="text-purple-400">apiVersion</span>: <span class="text-emerald-300">autoscaling/v2</span></div>
+<div><span class="text-purple-400">kind</span>: <span class="text-amber-300 font-bold">HorizontalPodAutoscaler</span></div>
+<div><span class="text-sky-400">metadata</span>:</div>
+<div class="pl-4"><span class="text-sky-400">name</span>: <span class="text-white font-bold">payment-api-hpa</span></div>
+<div class="pl-4"><span class="text-sky-400">namespace</span>: <span class="text-white">production</span></div>
+<div><span class="text-rose-400 font-bold">spec</span>:</div>
+<div class="pl-4"><span class="text-rose-400 font-bold">scaleTargetRef</span>: <span class="text-slate-500"># Binds to target Deployment</span></div>
+<div class="pl-8"><span class="text-purple-400">apiVersion</span>: <span class="text-emerald-300">apps/v1</span></div>
+<div class="pl-8"><span class="text-purple-400">kind</span>: <span class="text-amber-300">Deployment</span></div>
+<div class="pl-8"><span class="text-sky-400">name</span>: <span class="text-white font-bold">payment-api-deployment</span> <span class="text-slate-500"># Target from Step 3</span></div>
+<div class="pl-4"><span class="text-rose-400">minReplicas</span>: <span class="text-amber-400 font-bold">2</span> <span class="text-slate-500"># Minimum baseline during quiet hours</span></div>
+<div class="pl-4"><span class="text-rose-400">maxReplicas</span>: <span class="text-amber-400 font-bold">10</span> <span class="text-slate-500"># Maximum ceiling during traffic spikes</span></div>
+<div class="pl-4"><span class="text-rose-400 font-bold">metrics</span>:</div>
+<div class="pl-4">- <span class="text-sky-400">type</span>: <span class="text-emerald-300">Resource</span></div>
+<div class="pl-6"><span class="text-rose-400">resource</span>:</div>
+<div class="pl-8"><span class="text-sky-400">name</span>: <span class="text-emerald-300">cpu</span></div>
+<div class="pl-8"><span class="text-rose-400">target</span>:</div>
+<div class="pl-10"><span class="text-sky-400">type</span>: <span class="text-emerald-300">Utilization</span></div>
+<div class="pl-10"><span class="text-sky-400">averageUtilization</span>: <span class="text-amber-400 font-bold">70</span> <span class="text-slate-500"># Target 70% CPU</span></div>
+<div class="pl-4"><span class="text-rose-400">behavior</span>:</div>
+<div class="pl-6"><span class="text-rose-400">scaleDown</span>:</div>
+<div class="pl-8"><span class="text-sky-400">stabilizationWindowSeconds</span>: <span class="text-amber-400">300</span> <span class="text-slate-500"># 5min cooldown</span></div>
+<div><span class="text-slate-500"># ─────────────────────────────────────────────────────────────</span></div>
+<div><span class="text-slate-500"># status (MAINTAINED AUTOMATICALLY BY METRICS SERVER)</span></div>
+<div><span class="text-slate-500"># status:</span></div>
+<div><span class="text-slate-500">#   currentReplicas: 3</span></div>
+<div><span class="text-slate-500">#   desiredReplicas: 3</span></div>
+<div><span class="text-slate-500">#   currentMetrics:</span></div>
+<div><span class="text-slate-500">#   - type: Resource</span></div>
+<div><span class="text-slate-500">#     resource: { name: cpu, current: { averageUtilization: 48 } }</span></div>`
+      }
+    };
+
+    function switchYamlTab(key) {
+      if (!yamlManifestData[key]) return;
+      currentYamlKey = key;
+
+      const keys = ['config-secret', 'pv-pvc', 'deployment', 'statefulset', 'service', 'ingress', 'hpa'];
+      keys.forEach(k => {
+        const btn = document.getElementById(`tab-btn-${k}`);
+        if (!btn) return;
+        if (k === key) {
+          btn.className = "px-3.5 py-2 rounded-xl text-xs font-mono font-bold whitespace-nowrap transition-all flex items-center gap-2 bg-k8s-500/20 border border-k8s-500/50 text-k8s-300 shadow-lg shadow-k8s-500/10";
+          const badge = btn.querySelector("span:first-child");
+          if (badge) badge.className = "w-5 h-5 rounded-full bg-k8s-500 text-white flex items-center justify-center text-[10px]";
+        } else {
+          btn.className = "px-3.5 py-2 rounded-xl text-xs font-mono font-bold whitespace-nowrap transition-all flex items-center gap-2 bg-slate-900 border border-slate-800 text-slate-400 hover:text-white hover:border-slate-700";
+          const badge = btn.querySelector("span:first-child");
+          if (badge) badge.className = "w-5 h-5 rounded-full bg-slate-800 text-slate-400 flex items-center justify-center text-[10px]";
+        }
+      });
+
+      const data = yamlManifestData[key];
+      const seqBadge = document.getElementById("yaml-seq-badge");
+      const kindBadge = document.getElementById("yaml-kind-badge");
+      const titleEl = document.getElementById("yaml-manifest-title");
+      const descEl = document.getElementById("yaml-manifest-desc");
+      const seqReasonEl = document.getElementById("yaml-seq-reason");
+      const specStatusEl = document.getElementById("yaml-spec-status-desc");
+      const fieldsList = document.getElementById("yaml-fields-list");
+      const fileNameEl = document.getElementById("yaml-file-name");
+      const apiBadgeEl = document.getElementById("yaml-api-badge");
+      const codeContainer = document.getElementById("yaml-code-container");
+      const cliCmdEl = document.getElementById("yaml-cli-cmd");
+
+      if (seqBadge) {
+        seqBadge.innerText = data.seq;
+        seqBadge.className = `text-[11px] font-mono px-2 py-0.5 rounded font-bold border ${data.seqClass}`;
+      }
+      if (kindBadge) kindBadge.innerText = `kind: ${data.kind}`;
+      if (titleEl) titleEl.innerText = data.title;
+      if (descEl) descEl.innerText = data.desc;
+      if (seqReasonEl) seqReasonEl.innerText = data.seqReason;
+      if (specStatusEl) specStatusEl.innerHTML = data.specVsStatus;
+      if (fileNameEl) fileNameEl.innerText = data.filename;
+      if (apiBadgeEl) apiBadgeEl.innerText = `apiVersion: ${data.apiVersion}`;
+      if (codeContainer) codeContainer.innerHTML = data.codeHtml;
+      if (cliCmdEl) cliCmdEl.innerText = data.cli;
+
+      if (fieldsList) {
+        fieldsList.innerHTML = data.fields.map(f => `
+          <div class="p-2.5 rounded-lg bg-slate-950 border border-slate-800/80 space-y-0.5">
+            <span class="text-xs font-mono font-bold text-sky-400 block">${f.name}</span>
+            <p class="text-[11px] text-slate-300 leading-relaxed">${f.desc}</p>
+          </div>
+        `).join('');
+      }
+
+      lucide.createIcons();
+    }
+
+    function copyCurrentYaml() {
+      const codeEl = document.getElementById("yaml-code-container");
+      const btn = document.getElementById("btn-copy-yaml");
+      const textEl = document.getElementById("copy-text");
+      if (!codeEl) return;
+
+      const cleanText = codeEl.innerText;
+      navigator.clipboard.writeText(cleanText).then(() => {
+        if (textEl) textEl.innerText = "Copied!";
+        if (btn) btn.className = "px-2.5 py-1 rounded-lg text-xs font-mono font-bold bg-emerald-950 border border-emerald-500 text-emerald-300 transition-all flex items-center gap-1.5";
+        setTimeout(() => {
+          if (textEl) textEl.innerText = "Copy YAML";
+          if (btn) btn.className = "px-2.5 py-1 rounded-lg text-xs font-mono font-bold bg-slate-900 border border-slate-700 hover:border-sky-500 text-slate-300 hover:text-white transition-all flex items-center gap-1.5";
+        }, 2000);
+      });
+    }
+
+    // ── Reconciliation Simulator Logic ──
+    let simSpec = 3;
+    let simStatus = 3;
+
+    function triggerReconSim(action) {
+      const specEl = document.getElementById("recon-spec-count");
+      const statusEl = document.getElementById("recon-status-count");
+      const deltaEl = document.getElementById("recon-delta-val");
+      const badgeEl = document.getElementById("recon-status-badge");
+      const consoleEl = document.getElementById("recon-console");
+
+      if (action === 'crash') {
+        simStatus = 2;
+        statusEl.innerText = simStatus;
+        deltaEl.innerText = "+1 (State Drift!)";
+        deltaEl.className = "text-rose-400 font-bold text-sm";
+        badgeEl.innerText = "Drift detected: Controller is scheduling replacement pod...";
+        badgeEl.className = "text-[11px] text-rose-400 animate-pulse";
+        consoleEl.innerHTML = `<span class="text-rose-400">[alarm]</span> Pod terminated unexpectedly. spec=3, status=2. Kube-controller-manager triggers CreatePod replica action!`;
+
+        setTimeout(() => {
+          simStatus = 3;
+          statusEl.innerText = simStatus;
+          deltaEl.innerText = "0 (Reconciled)";
+          deltaEl.className = "text-emerald-400 font-bold text-sm";
+          badgeEl.innerText = "Autonomous self-healing completed: status matches spec.";
+          badgeEl.className = "text-[11px] text-emerald-400";
+          consoleEl.innerHTML = `<span class="text-emerald-400">[reconciled]</span> New pod running and passing readiness probe. spec=3, status=3. Equilibrium restored!`;
+        }, 1500);
+      } else if (action === 'scale') {
+        simSpec = 5;
+        specEl.innerText = simSpec;
+        deltaEl.innerText = "+2 (Scale Out)";
+        deltaEl.className = "text-sky-400 font-bold text-sm";
+        badgeEl.innerText = "Engineer mutated spec. Scaling up replicas to 5...";
+        badgeEl.className = "text-[11px] text-sky-400 animate-pulse";
+        consoleEl.innerHTML = `<span class="text-sky-400">[apply]</span> spec.replicas updated to 5. Controller manager creates 2 new Pods across worker nodes.`;
+
+        setTimeout(() => {
+          simStatus = 5;
+          statusEl.innerText = simStatus;
+          deltaEl.innerText = "0 (Reconciled)";
+          deltaEl.className = "text-emerald-400 font-bold text-sm";
+          badgeEl.innerText = "Cluster running 5 healthy replicas. status matches spec.";
+          badgeEl.className = "text-[11px] text-emerald-400";
+          consoleEl.innerHTML = `<span class="text-emerald-400">[success]</span> 5 pods Ready and receiving traffic from Service selector.`;
+        }, 1500);
+      } else if (action === 'reset') {
+        simSpec = 3;
+        simStatus = 3;
+        specEl.innerText = 3;
+        statusEl.innerText = 3;
+        deltaEl.innerText = "0 (Healthy)";
+        deltaEl.className = "text-emerald-400 font-bold text-sm";
+        badgeEl.innerText = "Cluster matches declared spec";
+        badgeEl.className = "text-[11px] text-emerald-400";
+        consoleEl.innerHTML = `<span class="text-sky-400">[reconciler]</span> Control loop operational. Current status matches desired spec.`;
+      }
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      lucide.createIcons();
+      switchYamlTab('deployment');
+    });
+  </script>
+</body>
+
+</html>

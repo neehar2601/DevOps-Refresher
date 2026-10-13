@@ -75,6 +75,28 @@ ip -c a                    # Color-coded output
 ip -br a                   # Brief output (clean table)
 ip -s link                 # Show statistics (RX/TX packets, errors)
 ip -s -s link              # Detailed statistics (double -s)
+
+#### Deep Dive: Interface Link Statistics (ip -s link show <interface>)
+
+```bash
+$ ip -s link show wlp1s0
+2: wlp1s0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP mode DORMANT group default qlen 1000
+    link/ether b0:7d:64:88:ce:44 brd ff:ff:ff:ff:ff:ff
+    RX:  bytes packets errors dropped  missed   mcast           
+    4152149715 4313203      0       0       0       0 
+    TX:  bytes packets errors dropped carrier collsns           
+    2558608120 1691696      0     105       0       0
+```
+
+- **`2: wlp1s0`**: Interface index 2. Predictable interface name (`wl` = wireless, `p1` = PCI bus 1, `s0` = slot 0).
+- **`<BROADCAST,MULTICAST,UP,LOWER_UP>`**: `UP` = administrative status enabled; `LOWER_UP` = physical Layer 1/2 carrier detected (radio linked to AP).
+- **`mtu 1500`**: Maximum Transmission Unit (1500 bytes standard Ethernet payload).
+- **`qdisc noqueue`**: Wireless stack uses direct mac80211 driver ring buffer scheduling.
+- **`state UP mode DORMANT`**: Operational state is UP; mode DORMANT indicates active driver awaiting 802.1X handshake or power-save sleep.
+- **`link/ether b0:7d:64:88:ce:44`**: Hardware MAC address of the wireless network adapter.
+- **`RX Statistics`**: **4.15 GB** (4,152,149,715 bytes) across 4.31M packets received with **0 errors, 0 dropped, 0 missed** (clean incoming radio signal).
+- **`TX Statistics`**: **2.55 GB** (2,558,608,120 bytes) across 1.69M packets sent. Notice **105 dropped packets** (~0.006% drop rate).
+- **Why were TX packets dropped?**: In Wi-Fi, TX packet drops occur due to RF channel contention, CSMA/CA collision avoidance backoff, buffer queue congestion, or exceeding 802.11 unacknowledged frame retry limits.
 ```
 
 ### System Files for NICs
@@ -860,6 +882,26 @@ nmcli con down "Wired connection 1"   # Deactivate connection
 ### Get IP Address Info
 ```bash
 nmcli -p device show eth0   # Pretty format
+
+#### Deep Dive: Wi-Fi Access Point Scanning & Signal Analysis (nmcli device wifi list)
+
+```bash
+$ nmcli -f IN-USE,SSID,SIGNAL,BARS,CHAN,RATE device wifi list
+IN-USE  SSID                        SIGNAL  BARS  CHAN  RATE       
+*       CorpNet_Floor2_2G           84      ▂▄▆█  1     270 Mbit/s 
+        CorpNet_Floor2_5G           54      ▂▄__  36    270 Mbit/s 
+        Legacy_Router_2G            35      ▂▄__  10    270 Mbit/s 
+        Neighbor_Guest_Net          14      ▂___  6     65 Mbit/s
+```
+
+- **`IN-USE (*)`**: The asterisk marks the **currently associated BSSID/Access Point** (`CorpNet_Floor2_2G`).
+- **`SIGNAL & BARS`**: Signal quality percentage (0-100%) and Unicode bar indicator. **84%** (`▂▄▆█`, ~ -55 dBm RSSI) represents excellent connection; **14%** (`▂___`, ~ -88 dBm RSSI) is near the edge-of-coverage drop-off threshold.
+- **`2.4 GHz vs 5 GHz Channels (CHAN)`**:
+  - **Channels 1 & 6**: Standard, clean non-overlapping 2.4 GHz channels.
+  - ⚠️ **Channel 10** (`Legacy_Router_2G`): Causes *adjacent-channel interference (ACI)* overlapping channels 8 through 12. Best practice is to use non-overlapping channels 1, 6, or 11.
+  - **Channel 36** (`CorpNet_Floor2_5G`): 5 GHz UNII-1 band, providing 24+ non-overlapping channels and zero 2.4 GHz RF congestion.
+- **`RATE`**: Maximum theoretical PHY data rate. **270 Mbit/s** corresponds to 802.11n with 40 MHz channel bonding (2x2 MIMO); **65 Mbit/s** is 802.11n with standard 20 MHz single-stream width.
+- **Why connect to 2.4G instead of 5G?**: 2.4 GHz radio waves penetrate solid walls and obstacles with lower attenuation (84% vs 54%), prompting NetworkManager's connection algorithm to prefer the stronger 2.4 GHz signal.
 nmcli device show eth0 | grep IP4.ADDRESS   # IP address only
 ```
 

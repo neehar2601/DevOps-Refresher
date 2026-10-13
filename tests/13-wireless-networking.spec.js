@@ -92,6 +92,28 @@ test.describe('13 – Wireless Networking & Security Modules', () => {
     await expect(page.locator('text=Wireless & Wi-Fi Management (CLI)')).toBeVisible();
     await expect(page.locator('text=nmcli dev wifi list')).toBeVisible();
     await expect(page.locator('text=iwconfig')).toBeVisible();
+
+    // Verify newly added telemetry commands in cheatsheet
+    await expect(page.locator('text=ip -s link show wlp1s0').first()).toBeVisible();
+    await expect(page.locator('text=nmcli -f IN-USE,SSID,SIGNAL,BARS,CHAN,RATE device wifi list').first()).toBeVisible();
+
+  });
+
+  test('Networking Tools Guide: ip -s link and nmcli wifi deep dive sections render', async ({ page }) => {
+    await page.goto('/Networking/Networking-Tools-Guide.html', { waitUntil: 'networkidle' });
+
+    // Section 1: IP & Routing tab is active by default
+    const content = page.locator('#content-container');
+    await expect(content.getByText('wlp1s0').first()).toBeVisible();
+    await expect(content.getByText('4152149715').first()).toBeVisible();
+    await expect(content.getByText('105 dropped packets').first()).toBeVisible();
+
+    // Switch to Config & Troubleshooting tab (which contains Network Manager / nmcli)
+    const configTab = page.locator('#tab-config_troubleshooting');
+    await expect(configTab).toBeVisible();
+    await configTab.click();
+    await expect(content.getByText('CorpNet_Floor2_2G').first()).toBeVisible();
+    await expect(content.getByText('Channel 10').first()).toBeVisible();
   });
 
 });

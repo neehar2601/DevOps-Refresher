@@ -356,6 +356,32 @@ ip -br a                   # Brief output (clean table)
 ip -s link                 # Show statistics (RX/TX packets, errors)
 ip -s -s link              # Detailed statistics (double -s)</code></pre>
 
+                            <h3 class="mt-6">Deep Dive: Interface Link Statistics (ip -s link show &lt;dev&gt;)</h3>
+                            <p>Inspecting packet counters, error rates, queue disciplines, and frame drops on physical or wireless network interfaces.</p>
+                            <pre><code>bash
+$ ip -s link show wlp1s0
+2: wlp1s0: &lt;BROADCAST,MULTICAST,UP,LOWER_UP&gt; mtu 1500 qdisc noqueue state UP mode DORMANT group default qlen 1000
+    link/ether b0:7d:64:88:ce:44 brd ff:ff:ff:ff:ff:ff
+    RX:  bytes packets errors dropped  missed   mcast           
+    4152149715 4313203      0       0       0       0 
+    TX:  bytes packets errors dropped carrier collsns           
+    2558608120 1691696      0     105       0       0</code></pre>
+
+                            <div class="step-box border-sky-500 bg-sky-500/5">
+                                <h4 class="text-sky-400">Interface Telemetry Breakdown:</h4>
+                                <ul class="text-xs text-slate-300 space-y-2 list-disc list-inside">
+                                    <li><code>2: wlp1s0</code>: Interface index 2. Predictable naming: <strong>wl</strong> (wireless) + <strong>p1</strong> (PCI bus 1) + <strong>s0</strong> (slot 0).</li>
+                                    <li><code>&lt;BROADCAST,MULTICAST,UP,LOWER_UP&gt;</code>: Flags. <strong>UP</strong> indicates administrative enablement; <strong>LOWER_UP</strong> confirms physical Layer 1/2 carrier detection (radio actively linked to Access Point).</li>
+                                    <li><code>mtu 1500</code>: Maximum Transmission Unit (1500 bytes standard Ethernet payload before fragmentation).</li>
+                                    <li><code>qdisc noqueue</code>: Queuing discipline. Wireless drivers use direct mac80211 hardware ring buffer queuing.</li>
+                                    <li><code>state UP mode DORMANT</code>: Operational state is UP; mode DORMANT indicates driver is active while 802.1X/WPA authentication or power-save poll rests.</li>
+                                    <li><code>link/ether b0:7d:64:88:ce:44</code>: Hardware Layer 2 MAC address of the wireless network adapter.</li>
+                                    <li><code>RX (Receive) Counters</code>: <strong>4.15 GB</strong> (4,152,149,715 bytes) across 4.31M packets received with <strong>0 errors, 0 dropped, 0 missed</strong> (flawless incoming signal).</li>
+                                    <li><code>TX (Transmit) Counters</code>: <strong>2.55 GB</strong> (2,558,608,120 bytes) across 1.69M packets sent. Notice <strong>105 dropped packets</strong> (~0.006% drop rate).</li>
+                                    <li><strong>Why were TX packets dropped?</strong> In Wi-Fi, TX drops occur due to RF channel contention, CSMA/CA collision avoidance backoff, buffer queue congestion, or exceeding 802.11 unacknowledged frame retry limits.</li>
+                                </ul>
+                            </div>
+
                             <div class="info-box">
                                 <strong>System Files for NICs</strong>
                                 <pre class="bg-transparent border-0 p-0 text-slate-300"><code>bash
@@ -1062,6 +1088,30 @@ nmcli dev wifi connect SSID password PASSWORD   # Connect to WiFi
 nmcli connection show       # List all connections
 nmcli con up "Wired connection 1"     # Activate connection
 nmcli -p device show eth0   # Pretty format IP Address info</code></pre>
+
+                            <h3 class="mt-6">Deep Dive: Wi-Fi Access Point Scanning &amp; Signal Quality (nmcli device wifi list)</h3>
+                            <p>Filter Wi-Fi scan results by custom column fields (<code>-f</code>) to assess SSIDs, signal bars, frequency channels, and link rates.</p>
+                            <pre><code>bash
+$ nmcli -f IN-USE,SSID,SIGNAL,BARS,CHAN,RATE device wifi list
+IN-USE  SSID                        SIGNAL  BARS  CHAN  RATE       
+*       CorpNet_Floor2_2G           84      ▂▄▆█  1     270 Mbit/s 
+        CorpNet_Floor2_5G           54      ▂▄__  36    270 Mbit/s 
+        Legacy_Router_2G            35      ▂▄__  10    270 Mbit/s 
+        Neighbor_Guest_Net          14      ▂___  6     65 Mbit/s</code></pre>
+
+                            <div class="step-box border-purple-500 bg-purple-500/5">
+                                <h4 class="text-purple-400">Wi-Fi Telemetry &amp; RF Channel Analysis:</h4>
+                                <ul class="text-xs text-slate-300 space-y-2 list-disc list-inside">
+                                    <li><code>IN-USE (*)</code>: The asterisk marks the <strong>currently associated Access Point</strong>. The station is connected to <code>CorpNet_Floor2_2G</code>.</li>
+                                    <li><code>SIGNAL &amp; BARS</code>: Signal quality percentage (0-100%) and Unicode bar indicator. <strong>84%</strong> (~ -55 dBm RSSI) represents excellent SNR; <strong>14%</strong> (~ -88 dBm RSSI) is near the edge-of-coverage drop-off threshold.</li>
+                                    <li><code>2.4 GHz vs 5 GHz Channels (CHAN)</code>:
+                                        <br>&bull; <strong>Channel 1 &amp; 6</strong>: Clean, standard non-overlapping 2.4 GHz channels.
+                                        <br>&bull; ⚠️ <strong>Channel 10</strong> (<code>Legacy_Router_2G</code>): Causes <em>adjacent-channel interference (ACI)</em> by overlapping with channels 8–12. Best practice is to use non-overlapping channels 1, 6, or 11.
+                                        <br>&bull; <strong>Channel 36</strong> (<code>CorpNet_Floor2_5G</code>): 5 GHz UNII-1 band, providing 24+ non-overlapping channels and zero 2.4 GHz RF congestion.</li>
+                                    <li><code>RATE</code>: Maximum theoretical PHY data rate. <strong>270 Mbit/s</strong> corresponds to 802.11n with 40 MHz channel bonding (2x2 MIMO); <strong>65 Mbit/s</strong> is 802.11n with standard 20 MHz width (1x1 SISO).</li>
+                                    <li><strong>Why connect to 2.4G instead of 5G?</strong> 2.4 GHz radio waves penetrate solid walls and obstacles with lower attenuation (84% vs 54%), prompting NetworkManager's connection algorithm to prefer the stronger 2.4 GHz signal.</li>
+                                </ul>
+                            </div>
                         `
                     },
                     {

@@ -1,0 +1,2633 @@
+<!DOCTYPE html>
+<html lang="en" class="dark scroll-smooth">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kubernetes Architecture & Live Traffic Flow Simulator | 1 Master & 3 Workers | DevOps Hub</title>
+  <meta name="description"
+    content="Interactive Kubernetes Architecture and Live Traffic Flow Simulator. Features 1 Master Node, 3 Worker Nodes, Ingress, Services, CNI Virtual Network, Kubelet-to-Master communication, and ephemeral pods with sidecars." />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace']
+          },
+          colors: {
+            k8s: {
+              50: '#f0f7ff',
+              100: '#e0effe',
+              200: '#b9dffe',
+              300: '#7cc4fd',
+              400: '#36a5fa',
+              500: '#326ce5', // Official K8s Blue
+              600: '#2554bd',
+              700: '#1d4297',
+              800: '#1a377b',
+              900: '#1b3066',
+              950: '#111e40'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700;800&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="../assets/styles.css">
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #0b1120;
+      color: #f1f5f9;
+    }
+
+    .font-mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .glass-panel {
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .glass-card {
+      background: rgba(30, 41, 59, 0.55);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      transition: all 0.25s ease;
+    }
+
+    .glass-card:hover {
+      border-color: rgba(56, 189, 248, 0.4);
+      transform: translateY(-2px);
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 15px rgba(50, 108, 229, 0.25); }
+      50% { box-shadow: 0 0 35px rgba(50, 108, 229, 0.65); }
+    }
+
+    .k8s-glow {
+      animation: pulseGlow 4s infinite ease-in-out;
+    }
+
+    @keyframes flowDash {
+      to {
+        stroke-dashoffset: -32;
+      }
+    }
+
+    .flow-dash-green {
+      stroke-dasharray: 6 6;
+      animation: flowDash 1.2s linear infinite;
+    }
+
+    .flow-dash-blue {
+      stroke-dasharray: 6 6;
+      animation: flowDash 1.2s linear infinite;
+    }
+
+    .flow-dash-purple {
+      stroke-dasharray: 6 6;
+      animation: flowDash 1s linear infinite;
+    }
+
+    .flow-dash-amber {
+      stroke-dasharray: 6 6;
+      animation: flowDash 1.2s linear infinite;
+    }
+
+    .flow-dash-red {
+      stroke-dasharray: 6 6;
+      animation: flowDash 0.8s linear infinite;
+    }
+
+    .topo-cni-bg {
+      background: radial-gradient(circle at 50% 50%, rgba(16, 185, 129, 0.09) 0%, rgba(15, 23, 42, 0.95) 100%);
+    }
+
+    .node-highlight {
+      border-color: #38bdf8 !important;
+      box-shadow: 0 0 25px rgba(56, 189, 248, 0.5) !important;
+    }
+
+    .svg-node-hover {
+      cursor: pointer;
+      transition: filter 0.2s ease, transform 0.2s ease;
+    }
+
+    .svg-node-hover:hover {
+      filter: brightness(1.25);
+    }
+
+    .highlight-pulse {
+      animation: pulse 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+  </style>
+</head>
+
+<body class="min-h-screen flex flex-col bg-[#0b1120] text-slate-100 antialiased selection:bg-sky-500 selection:text-white">
+
+  <!-- ── Top Navigation Bar ──────────────────────────────────────── -->
+  <header class="bg-slate-950/90 border-b border-slate-800 sticky top-0 z-50 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex items-center justify-between">
+      <div class="flex items-center space-x-3">
+                <a href="kubernetes_yaml.html"
+          class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-indigo-300 hover:text-white bg-slate-900 border border-slate-800 hover:border-indigo-500/40 transition-all">
+          <i data-lucide="file-code" class="w-3.5 h-3.5 text-indigo-400"></i>
+          <span>YAML Manifest Studio</span>
+        </a>
+        <a href="kubernetes_index.html"
+          class="flex items-center gap-2.5 text-slate-300 hover:text-white transition-colors group">
+          <div class="p-2 rounded-xl bg-k8s-500/10 border border-k8s-500/30 group-hover:bg-k8s-500/20 transition-all">
+            <i data-lucide="compass" class="w-6 h-6 text-k8s-400 group-hover:rotate-45 transition-transform duration-300"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="font-bold text-lg tracking-tight text-white">Kubernetes</span>
+              <span class="text-xs font-mono font-semibold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">Architecture Lab</span>
+            </div>
+            <p class="text-[11px] text-slate-400 font-mono hidden sm:block">1 Master • 3 Workers • Ingress • Services • CNI Network</p>
+          </div>
+        </a>
+      </div>
+
+      <div class="flex items-center gap-2.5">
+        <a href="kubernetes_index.html"
+          class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-sky-300 hover:text-white bg-slate-900 border border-slate-800 hover:border-sky-500/40 transition-all">
+          <i data-lucide="book-open" class="w-3.5 h-3.5 text-sky-400"></i>
+          <span>K8s Fundamentals Hub</span>
+        </a>
+        <a href="../docker/docker_index.html"
+          class="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white bg-slate-900 border border-slate-800 hover:border-slate-700 transition-all">
+          <i data-lucide="container" class="w-3.5 h-3.5 text-sky-400"></i>
+          <span>Docker</span>
+        </a>
+        <a href="../Networking/Network_index.html"
+          class="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white bg-slate-900 border border-slate-800 hover:border-slate-700 transition-all">
+          <i data-lucide="network" class="w-3.5 h-3.5 text-indigo-400"></i>
+          <span>Networking</span>
+        </a>
+        <a href="../index.html"
+          class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-k8s-500 hover:bg-k8s-600 text-white shadow-lg shadow-k8s-500/20 transition-all">
+          <i data-lucide="home" class="w-3.5 h-3.5"></i>
+          <span>All Modules</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- Sticky Sub-Navigation Bar -->
+    <div class="bg-slate-900/90 border-t border-slate-800/80 px-4 sm:px-6 lg:px-8 py-2 overflow-x-auto no-scrollbar">
+      <div class="max-w-7xl mx-auto flex items-center space-x-2 text-xs font-medium whitespace-nowrap">
+        <a href="#topology-canvas" class="px-3 py-1 rounded-md text-amber-300 hover:bg-amber-950/40 border border-amber-500/20 transition-colors">1. Cluster Topology</a>
+        <a href="#traffic-controls" class="px-3 py-1 rounded-md text-emerald-300 hover:bg-emerald-950/40 border border-emerald-500/20 transition-colors">2. Traffic Controls</a>
+        <a href="#component-details-panel" class="px-3 py-1 rounded-md text-cyan-300 hover:bg-cyan-950/40 border border-cyan-500/20 transition-colors">3. Component Inspector</a>
+        <a href="#ephemeral-vs-service" class="px-3 py-1 rounded-md text-purple-300 hover:bg-purple-950/40 border border-purple-500/20 transition-colors">4. Ephemeral Pods vs Services</a>
+        <a href="#config-storage-deepdive" class="px-3 py-1 rounded-md text-sky-300 hover:bg-sky-950/40 border border-sky-500/20 transition-colors">5. ConfigMap &amp; Storage Persistence</a>
+        <a href="#container-runtime-deepdive" class="px-3 py-1 rounded-md text-indigo-300 hover:bg-indigo-950/40 border border-indigo-500/20 transition-colors">6. containerd &amp; Pod Abstraction</a>
+        <a href="#cni-deepdive" class="px-3 py-1 rounded-md text-emerald-300 hover:bg-emerald-950/40 border border-emerald-500/20 transition-colors">7. CNI Virtual Network</a>
+        <a href="#controlplane-worker-deepdive" class="px-3 py-1 rounded-md text-sky-300 hover:bg-sky-950/40 border border-sky-500/20 transition-colors">8. Control Plane &amp; Worker Matrix</a>
+        <a href="#arch-taints-vicinity" class="px-3 py-1 rounded-md text-purple-300 hover:bg-purple-950/40 border border-purple-500/20 transition-colors">9. Taints &amp; Vicinity Simulator</a>
+        <a href="#ports-matrix" class="px-3 py-1 rounded-md text-rose-300 hover:bg-rose-950/40 border border-rose-500/20 transition-colors">10. Firewall &amp; Ports</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- ── Main Content Container ────────────────────────────────── -->
+  <main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 w-full space-y-16">
+
+    <!-- ── Hero Banner ─────────────────────────────────────────── -->
+    <section class="relative overflow-hidden rounded-3xl glass-panel p-8 sm:p-12 border border-slate-800 k8s-glow">
+      <div class="absolute -right-16 -top-16 w-80 h-80 bg-k8s-500/10 rounded-full blur-3xl pointer-events-none"></div>
+      <div class="absolute -left-16 -bottom-16 w-80 h-80 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none"></div>
+
+      <div class="relative z-10 max-w-4xl space-y-4">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-mono font-semibold">
+          <i data-lucide="layers" class="w-3.5 h-3.5 text-amber-400"></i>
+          <span>Step-by-Step Architecture • 1 Master Node &amp; 3 Worker Nodes • Storage &amp; Config</span>
+        </div>
+
+        <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight text-white leading-tight">
+          Kubernetes Topology &amp; <span class="text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-sky-400 to-emerald-400">Live Traffic Flow</span> Architecture
+        </h1>
+
+        <p class="text-slate-300 text-base sm:text-lg leading-relaxed">
+          Explore the decoupled master-worker cluster architecture built step-by-step. Includes Ingress, Services, CNI overlay, ConfigMaps, Secrets, and Persistent Volumes (PV/PVC). Click any element on the topology diagram below to inspect its role, traffic flows, and operational mechanics in the dedicated details panel below.
+        </p>
+
+        <!-- Cluster Telemetry Quick Badges -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 pt-3">
+          <div class="p-2.5 rounded-xl bg-slate-900/80 border border-slate-800">
+            <span class="text-sky-400 text-[10px] font-mono block">MASTER NODE</span>
+            <span class="text-white font-bold text-xs">k8s-master-01</span>
+          </div>
+          <div class="p-2.5 rounded-xl bg-slate-900/80 border border-slate-800">
+            <span class="text-emerald-400 text-[10px] font-mono block">3 WORKER NODES</span>
+            <span class="text-white font-bold text-xs">.21, .22, .23</span>
+          </div>
+          <div class="p-2.5 rounded-xl bg-slate-900/80 border border-slate-800">
+            <span class="text-purple-400 text-[10px] font-mono block">SERVICE &amp; INGRESS</span>
+            <span class="text-white font-bold text-xs">10.96.0.100 (Stable)</span>
+          </div>
+          <div class="p-2.5 rounded-xl bg-slate-900/80 border border-slate-800">
+            <span class="text-cyan-400 text-[10px] font-mono block">CONFIGMAP &amp; SECRETS</span>
+            <span class="text-white font-bold text-xs">Decoupled in etcd</span>
+          </div>
+          <div class="p-2.5 rounded-xl bg-slate-900/80 border border-slate-800">
+            <span class="text-indigo-400 text-[10px] font-mono block">PV &amp; PVC STORAGE</span>
+            <span class="text-white font-bold text-xs">50Gi Virtual Disk</span>
+          </div>
+          <div class="p-2.5 rounded-xl bg-slate-900/80 border border-slate-800">
+            <span class="text-amber-400 text-[10px] font-mono block">CNI VIRTUAL NET</span>
+            <span class="text-white font-bold text-xs">10.244.0.0/16</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── SECTION 1: TOPOLOGY DIAGRAM & TRAFFIC SIMULATOR ──────── -->
+    <section id="topology-canvas" class="space-y-6">
+      
+      <!-- Controls Toolbar -->
+      <div id="traffic-controls" class="glass-panel p-6 rounded-3xl border border-slate-800 space-y-5">
+        <div class="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 border-b border-slate-800 pb-4">
+          <div>
+            <div class="flex items-center gap-2 mb-1">
+              <span class="w-3 h-3 rounded-full bg-emerald-400 animate-ping"></span>
+              <h2 class="text-xl sm:text-2xl font-bold text-white flex items-center gap-2">
+                Interactive Architecture Diagram &amp; Flow Simulator
+              </h2>
+            </div>
+            <p class="text-xs text-slate-400">
+              Select an architecture traffic stream to visualize, or click any component to open its detailed breakdown below:
+            </p>
+          </div>
+
+          <!-- Traffic Stream Selector Buttons -->
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="setTrafficMode('all')" id="btn-mode-all"
+              class="px-3 py-1.5 rounded-xl text-xs font-mono font-bold border border-sky-500/50 bg-sky-950/60 text-sky-300 transition-all">
+              ⚡ All Active Traffic
+            </button>
+            <button onclick="setTrafficMode('ingress')" id="btn-mode-ingress"
+              class="px-3 py-1.5 rounded-xl text-xs font-mono font-bold border border-slate-800 bg-slate-900 text-slate-300 hover:text-white hover:border-amber-500/50 transition-all">
+              🌍 Ingress ➔ Service ➔ Pods
+            </button>
+            <button onclick="setTrafficMode('heartbeat')" id="btn-mode-heartbeat"
+              class="px-3 py-1.5 rounded-xl text-xs font-mono font-bold border border-slate-800 bg-slate-900 text-slate-300 hover:text-white hover:border-sky-500/50 transition-all">
+              💓 Kubelet ➔ Master API Server
+            </button>
+            <button onclick="setTrafficMode('pod2pod')" id="btn-mode-pod2pod"
+              class="px-3 py-1.5 rounded-xl text-xs font-mono font-bold border border-slate-800 bg-slate-900 text-slate-300 hover:text-white hover:border-emerald-500/50 transition-all">
+              🔀 Pod-to-Pod CNI Overlay
+            </button>
+            <button onclick="setTrafficMode('config')" id="btn-mode-config"
+              class="px-3 py-1.5 rounded-xl text-xs font-mono font-bold border border-slate-800 bg-slate-900 text-slate-300 hover:text-white hover:border-cyan-500/50 transition-all">
+              🔑 ConfigMap &amp; Secret Inject
+            </button>
+            <button onclick="setTrafficMode('storage')" id="btn-mode-storage"
+              class="px-3 py-1.5 rounded-xl text-xs font-mono font-bold border border-slate-800 bg-slate-900 text-slate-300 hover:text-white hover:border-indigo-500/50 transition-all">
+              💾 PVC ➔ PV Virtual Disk
+            </button>
+            <button onclick="setTrafficMode('controlplane')" id="btn-mode-controlplane"
+              class="px-3 py-1.5 rounded-xl text-xs font-mono font-bold border border-slate-800 bg-slate-900 text-slate-300 hover:text-white hover:border-purple-500/50 transition-all">
+              ⚙️ Control Plane (API/etcd/Sched)
+            </button>
+            <button onclick="setTrafficMode('cri')" id="btn-mode-cri"
+              class="px-3 py-1.5 rounded-xl text-xs font-mono font-bold border border-slate-800 bg-slate-900 text-slate-300 hover:text-white hover:border-indigo-500/50 transition-all">
+              📦 CRI ➔ containerd &amp; Sandbox
+            </button>
+          </div>
+        </div>
+
+        <!-- Simulation Tools & Ephemeral Pod Recreation Experiment -->
+        <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs font-mono">
+          <div class="flex flex-wrap items-center gap-3">
+            <button onclick="toggleTrafficPlay()" id="btn-traffic-play"
+              class="px-3 py-1.5 rounded-lg font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition-all flex items-center gap-1.5">
+              <i data-lucide="pause" id="icon-play-pause" class="w-3.5 h-3.5"></i>
+              <span id="label-play-pause">Pause Packets</span>
+            </button>
+
+            <!-- Ephemeral Pod Recreation Action (Key concept from content.md) -->
+            <button onclick="recreateEphemeralPod()" id="btn-recreate-pod"
+              class="px-3 py-1.5 rounded-lg font-bold border border-amber-500/40 bg-amber-950/40 text-amber-300 hover:bg-amber-900/60 transition-all flex items-center gap-1.5">
+              <i data-lucide="refresh-ccw" class="w-3.5 h-3.5"></i>
+              <span>Recreate Frontend Pod (New IP Test)</span>
+            </button>
+
+            <!-- DB Pod Restart & PV Persistence Action (Key concept from content.md) -->
+            <button onclick="simulateDbPodRestart()" id="btn-simulate-db-restart"
+              class="px-3 py-1.5 rounded-lg font-bold border border-indigo-500/40 bg-indigo-950/40 text-indigo-300 hover:bg-indigo-900/60 transition-all flex items-center gap-1.5">
+              <i data-lucide="database" class="w-3.5 h-3.5 text-indigo-400"></i>
+              <span>Simulate DB Restart (PV Data Safety Test)</span>
+            </button>
+
+            <!-- Health Probe Failure Toggle -->
+            <button onclick="toggleProbeFailure()" id="btn-toggle-failure"
+              class="px-3 py-1.5 rounded-lg font-bold border border-rose-500/40 bg-rose-950/40 text-rose-300 hover:bg-rose-900/60 transition-all flex items-center gap-1.5">
+              <i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i>
+              <span id="label-probe-failure">Simulate Probe Failure</span>
+            </button>
+
+            <!-- Speed Selector -->
+            <div class="flex items-center gap-1 bg-slate-900 p-1 rounded-lg border border-slate-800">
+              <span class="text-slate-500 px-1 text-[10px]">Speed:</span>
+              <button onclick="setSpeed(0.5)" id="btn-spd-05" class="px-2 py-0.5 rounded text-[10px] text-slate-400 hover:text-white">0.5x</button>
+              <button onclick="setSpeed(1)" id="btn-spd-1" class="px-2 py-0.5 rounded text-[10px] bg-sky-950 text-sky-300 border border-sky-500/40 font-bold">1x</button>
+              <button onclick="setSpeed(2)" id="btn-spd-2" class="px-2 py-0.5 rounded text-[10px] text-slate-400 hover:text-white">2x</button>
+            </div>
+          </div>
+
+          <!-- Active Stream Indicator -->
+          <div class="flex items-center gap-2">
+            <span class="text-slate-400">Active Flow:</span>
+            <span id="active-flow-badge" class="px-2.5 py-1 rounded-md bg-slate-900 border border-slate-800 text-emerald-400 font-bold">
+              Simultaneous Production Traffic
+            </span>
+          </div>
+        </div>
+
+        <!-- Telemetry Log Ticker -->
+        <div class="p-3.5 rounded-2xl bg-slate-950 border border-slate-800/80 font-mono text-[11px] space-y-1.5">
+          <div class="flex items-center justify-between text-slate-400 border-b border-slate-900 pb-1.5">
+            <span class="flex items-center gap-1.5 text-sky-400 font-bold">
+              <i data-lucide="terminal" class="w-3.5 h-3.5"></i> Cluster Traffic Stream &amp; State Ledger
+            </span>
+            <span id="packet-counter-badge" class="text-slate-400">Packets routed: 128</span>
+          </div>
+          <div id="traffic-stream-log" class="text-slate-300 space-y-1 max-h-20 overflow-y-auto pr-1">
+            <div class="flex items-center justify-between text-amber-400">
+              <span>[INGRESS ➔ SERVICE] User ➔ Ingress (app.example.com) ➔ Service (ClusterIP: 10.96.0.100) ➔ Pod 1 (10.244.1.2:80)</span>
+              <span class="text-slate-500">Just now</span>
+            </div>
+            <div class="flex items-center justify-between text-sky-400">
+              <span>[KUBELET mTLS] Kubelet (k8s-worker-01) ➔ kube-apiserver:6443 (Renew NodeLease: Ready=True, CPU: 14%, Mem: 32%)</span>
+              <span class="text-slate-500">1s ago</span>
+            </div>
+            <div class="flex items-center justify-between text-emerald-400">
+              <span>[CNI OVERLAY] Pod 1 (10.244.1.2) ➔ Pod 3 (10.244.3.4:6379) via CNI VXLAN 192.168.1.21 ➔ 192.168.1.23</span>
+              <span class="text-slate-500">2s ago</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── TOPOLOGY DIAGRAM CONTAINER ── -->
+      <div class="glass-panel p-6 sm:p-8 rounded-3xl border border-slate-800 space-y-8 relative overflow-hidden" id="diagram-container">
+        
+        <!-- Interactive Tip Callout -->
+        <div class="flex flex-wrap items-center justify-between gap-3 text-xs font-mono border-b border-slate-800 pb-4">
+          <div class="flex items-center gap-2 text-slate-300 font-bold">
+            <i data-lucide="mouse-pointer" class="w-4 h-4 text-sky-400 animate-bounce"></i>
+            <span>Interactive Topology: Click any node, daemon, pod, or service to inspect details below!</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-4 text-[11px]">
+            <span class="flex items-center gap-1 text-amber-400">
+              <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span> Ingress / DNS
+            </span>
+            <span class="flex items-center gap-1 text-purple-400">
+              <span class="w-2.5 h-2.5 rounded-full bg-purple-400"></span> Service (Stable IP)
+            </span>
+            <span class="flex items-center gap-1 text-sky-400">
+              <span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span> Master (Control Plane)
+            </span>
+            <span class="flex items-center gap-1 text-emerald-400">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span> 3 Worker Nodes
+            </span>
+            <span class="flex items-center gap-1 text-cyan-400">
+              <span class="w-2.5 h-2.5 rounded-full bg-cyan-400"></span> ConfigMap &amp; Secret
+            </span>
+            <span class="flex items-center gap-1 text-indigo-400">
+              <span class="w-2.5 h-2.5 rounded-full bg-indigo-400"></span> PVC &amp; PV (50Gi Disk)
+            </span>
+          </div>
+        </div>
+
+        <!-- ── ANIMATED SVG VECTOR CIRCUIT & TOPOLOGY MAP ── -->
+        <div class="p-4 rounded-2xl bg-slate-950/90 border border-slate-800/90 relative overflow-hidden" id="svg-circuit-wrapper">
+          <div class="w-full overflow-x-auto no-scrollbar">
+            <svg viewBox="0 0 1100 870" class="w-full min-w-[950px] select-none font-mono" id="k8s-circuit-svg">
+              <defs>
+                <!-- Glow Filters -->
+                <filter id="glow-green" x="-20%" y="-20%" width="140%" height="140%">
+                  <feGaussianBlur stdDeviation="3" result="blur" />
+                  <feMerge>
+                    <feMergeNode in="blur" />
+                    <feMergeNode in="SourceGraphic" />
+                  </feMerge>
+                </filter>
+                <filter id="glow-blue" x="-20%" y="-20%" width="140%" height="140%">
+                  <feGaussianBlur stdDeviation="3" result="blur" />
+                  <feMerge>
+                    <feMergeNode in="blur" />
+                    <feMergeNode in="SourceGraphic" />
+                  </feMerge>
+                </filter>
+                <filter id="glow-purple" x="-20%" y="-20%" width="140%" height="140%">
+                  <feGaussianBlur stdDeviation="3" result="blur" />
+                  <feMerge>
+                    <feMergeNode in="blur" />
+                    <feMergeNode in="SourceGraphic" />
+                  </feMerge>
+                </filter>
+                <filter id="glow-cyan" x="-20%" y="-20%" width="140%" height="140%">
+                  <feGaussianBlur stdDeviation="3" result="blur" />
+                  <feMerge>
+                    <feMergeNode in="blur" />
+                    <feMergeNode in="SourceGraphic" />
+                  </feMerge>
+                </filter>
+                <filter id="glow-indigo" x="-20%" y="-20%" width="140%" height="140%">
+                  <feGaussianBlur stdDeviation="3" result="blur" />
+                  <feMerge>
+                    <feMergeNode in="blur" />
+                    <feMergeNode in="SourceGraphic" />
+                  </feMerge>
+                </filter>
+                <filter id="glow-amber" x="-20%" y="-20%" width="140%" height="140%">
+                  <feGaussianBlur stdDeviation="3" result="blur" />
+                  <feMerge>
+                    <feMergeNode in="blur" />
+                    <feMergeNode in="SourceGraphic" />
+                  </feMerge>
+                </filter>
+                <filter id="glow-red" x="-20%" y="-20%" width="140%" height="140%">
+                  <feGaussianBlur stdDeviation="4" result="blur" />
+                  <feMerge>
+                    <feMergeNode in="blur" />
+                    <feMergeNode in="SourceGraphic" />
+                  </feMerge>
+                </filter>
+              </defs>
+
+              <!-- ── TIER 1: EXTERNAL USERS, INGRESS & SERVICE ── -->
+
+              <!-- Ingress Gateway -->
+              <g id="svg-node-ingress" class="svg-node-hover" onclick="showComponentDetails('ingress')">
+                <rect x="25" y="20" width="220" height="74" rx="10" fill="#1e1b4b" stroke="#818cf8" stroke-width="1.5" />
+                <text x="38" y="40" fill="#c7d2fe" font-size="12" font-weight="bold">INGRESS CONTROLLER</text>
+                <text x="38" y="55" fill="#a5b4fc" font-size="9">Provides DNS &amp; Host Routing</text>
+                <text x="38" y="69" fill="#818cf8" font-size="9">DNS: app.example.com</text>
+                <text x="38" y="82" fill="#e0e7ff" font-size="8">Port 80/443 ➔ SSL Termination</text>
+              </g>
+
+              <!-- Kubernetes Service (Permanent Virtual IP & Load Balancer) -->
+              <g id="svg-node-service" class="svg-node-hover" onclick="showComponentDetails('service')">
+                <rect x="25" y="102" width="220" height="74" rx="10" fill="#2e1065" stroke="#a855f7" stroke-width="2" />
+                <text x="38" y="122" fill="#f3e8ff" font-size="12" font-weight="bold">KUBERNETES SERVICE</text>
+                <text x="38" y="137" fill="#d8b4fe" font-size="9">Stable, Permanent Virtual IP</text>
+                <rect x="38" y="143" width="130" height="17" rx="4" fill="#581c87" />
+                <text x="44" y="155" fill="#f5d0fe" font-size="9" font-weight="bold">ClusterIP: 10.96.0.100</text>
+                <text x="38" y="170" fill="#c084fc" font-size="8">NodePort: 30080 • Load Balancer</text>
+              </g>
+
+              <!-- ── TIER 2: MASTER NODE (THE BRAIN) ── -->
+              <g id="svg-node-master" class="svg-node-hover" onclick="showComponentDetails('master')">
+                <rect x="265" y="20" width="810" height="156" rx="14" fill="#090d16" stroke="#326ce5" stroke-width="2" />
+                <text x="285" y="42" fill="#60a5fa" font-size="13" font-weight="bold">MASTER NODE: k8s-master-01 (192.168.1.10) [Control Plane - The Brain]</text>
+                <text x="910" y="42" fill="#94a3b8" font-size="9">Role: Control Plane</text>
+
+                <!-- API Server -->
+                <g onclick="event.stopPropagation(); showComponentDetails('apiserver')" class="svg-node-hover">
+                  <rect x="285" y="55" width="185" height="105" rx="8" fill="#172554" stroke="#38bdf8" stroke-width="1.5" />
+                  <text x="297" y="75" fill="#38bdf8" font-size="12" font-weight="bold">1. API Server</text>
+                  <text x="297" y="90" fill="#bae6fd" font-size="9">The Brain of K8s</text>
+                  <text x="297" y="107" fill="#93c5fd" font-size="8">• Port 6443 (REST API)</text>
+                  <text x="297" y="121" fill="#93c5fd" font-size="8">• Hub for all components</text>
+                  <text x="297" y="135" fill="#93c5fd" font-size="8">• Enforces RBAC &amp; AuthN</text>
+                  <text x="297" y="149" fill="#60a5fa" font-size="8">• Talks to Kubelets</text>
+                </g>
+
+                <!-- ETCD -->
+                <g onclick="event.stopPropagation(); showComponentDetails('etcd')" class="svg-node-hover">
+                  <rect x="485" y="55" width="180" height="105" rx="8" fill="#241a05" stroke="#f59e0b" stroke-width="1.5" />
+                  <text x="497" y="75" fill="#fbbf24" font-size="12" font-weight="bold">2. etcd Store</text>
+                  <text x="497" y="90" fill="#fde68a" font-size="9">Distributed Key-Value</text>
+                  <text x="497" y="107" fill="#fcd34d" font-size="8">• Port 2379 / 2380</text>
+                  <text x="497" y="121" fill="#fcd34d" font-size="8">• Stores all configs &amp; state</text>
+                  <text x="497" y="135" fill="#fcd34d" font-size="8">• Raft Consensus engine</text>
+                  <text x="497" y="149" fill="#fbbf24" font-size="8">• Stores ConfigMaps/Secrets</text>
+                </g>
+
+                <!-- Scheduler -->
+                <g onclick="event.stopPropagation(); showComponentDetails('scheduler')" class="svg-node-hover">
+                  <rect x="680" y="55" width="180" height="105" rx="8" fill="#2e1065" stroke="#a855f7" stroke-width="1.5" />
+                  <text x="692" y="75" fill="#c084fc" font-size="12" font-weight="bold">3. Scheduler</text>
+                  <text x="692" y="90" fill="#e9d5ff" font-size="9">Resource Placement</text>
+                  <text x="692" y="107" fill="#d8b4fe" font-size="8">• Port 10259</text>
+                  <text x="692" y="121" fill="#d8b4fe" font-size="8">• Matches pods to nodes</text>
+                  <text x="692" y="135" fill="#d8b4fe" font-size="8">• Evaluates CPU &amp; RAM</text>
+                  <text x="692" y="149" fill="#c084fc" font-size="8">• Checks Node Taints</text>
+                </g>
+
+                <!-- Controller Manager -->
+                <g onclick="event.stopPropagation(); showComponentDetails('controller')" class="svg-node-hover">
+                  <rect x="875" y="55" width="185" height="105" rx="8" fill="#064e3b" stroke="#10b981" stroke-width="1.5" />
+                  <text x="887" y="75" fill="#34d399" font-size="12" font-weight="bold">4. Controller Mgr</text>
+                  <text x="887" y="90" fill="#a7f3d0" font-size="9">Desired vs Actual State</text>
+                  <text x="887" y="107" fill="#6ee7b7" font-size="8">• Port 10257</text>
+                  <text x="887" y="121" fill="#6ee7b7" font-size="8">• Runs reconcile loops</text>
+                  <text x="887" y="135" fill="#6ee7b7" font-size="8">• Replaces dead pods</text>
+                  <text x="887" y="149" fill="#34d399" font-size="8">• Updates Endpoints/PVs</text>
+                </g>
+              </g>
+
+              <!-- ── TIER 3: DECOUPLED CONFIGURATION & CREDENTIALS DOCK (CONFIGMAP & SECRET) ── -->
+              <!-- ConfigMap: External non-sensitive configs like DB URL, Port -->
+              <g id="svg-node-configmap" class="svg-node-hover" onclick="showComponentDetails('configmap')">
+                <rect x="25" y="185" width="515" height="52" rx="8" fill="#082f49" stroke="#0284c7" stroke-width="1.5" />
+                <text x="40" y="204" fill="#38bdf8" font-size="11" font-weight="bold">CONFIGMAP: app-config</text>
+                <text x="210" y="204" fill="#7dd3fc" font-size="9">[Plaintext External Config • Managed in etcd]</text>
+                <text x="40" y="222" fill="#bae6fd" font-size="8.5">Key-Values: <tspan fill="#38bdf8" font-weight="bold">DB_HOST="db-service"</tspan> • <tspan fill="#38bdf8" font-weight="bold">DB_PORT="5432"</tspan> • APP_ENV="prod" ➔ Injected into Frontend Pod</text>
+              </g>
+
+              <!-- Secret: Sensitive confidential credentials like DB user, password -->
+              <g id="svg-node-secret" class="svg-node-hover" onclick="showComponentDetails('secret')">
+                <rect x="560" y="185" width="515" height="52" rx="8" fill="#3f1323" stroke="#f43f5e" stroke-width="1.5" />
+                <text x="575" y="204" fill="#fb7185" font-size="11" font-weight="bold">SECRET: db-secret</text>
+                <text x="725" y="204" fill="#fda4af" font-size="9">[Confidential Credentials • Base64 / KMS Encrypted]</text>
+                <text x="575" y="222" fill="#fecdd3" font-size="8.5">Protects: <tspan fill="#fb7185" font-weight="bold">DB_USER="postgres"</tspan> • <tspan fill="#fb7185" font-weight="bold">DB_PASS="******"</tspan> ➔ Injected into Frontend &amp; DB Pods safely</text>
+              </g>
+
+              <!-- Underlay Host Network Bus (192.168.1.0/24) -->
+              <rect x="25" y="246" width="1050" height="20" rx="4" fill="#0f172a" stroke="#334155" />
+              <text x="40" y="260" fill="#38bdf8" font-size="9.5" font-weight="bold">Underlay Host Network (192.168.1.0/24) • Each node has its own host IP and communicates over this physical network</text>
+
+              <!-- ── TIER 4: 3 WORKER NODES ── -->
+
+              <!-- ── WORKER NODE 1 (FRONTEND WEB WORKLOAD) ── -->
+              <g id="svg-node-worker1" class="svg-node-hover" onclick="showComponentDetails('worker1')">
+                <rect x="25" y="275" width="335" height="268" rx="12" fill="#090d16" stroke="#10b981" stroke-width="1.5" />
+                <text x="40" y="296" fill="#34d399" font-size="12" font-weight="bold">WORKER NODE 01: k8s-worker-01</text>
+                <text x="40" y="311" fill="#94a3b8" font-size="9">Internal Node IP: <tspan fill="#34d399" font-weight="bold">192.168.1.21</tspan></text>
+
+                <!-- Kubelet (Left) -->
+                <g onclick="event.stopPropagation(); showComponentDetails('kubelet')" class="svg-node-hover">
+                  <rect x="38" y="321" width="148" height="48" rx="6" fill="#1e293b" stroke="#10b981" />
+                  <text x="46" y="339" fill="#34d399" font-size="10.5" font-weight="bold">Kubelet Agent</text>
+                  <text x="46" y="352" fill="#94a3b8" font-size="8">Port 10250 (mTLS)</text>
+                  <text x="46" y="363" fill="#6ee7b7" font-size="7.5">Master Node Sync</text>
+                </g>
+
+                <!-- CRI gRPC Link -->
+                <path d="M 186,345 L 197,345" stroke="#818cf8" stroke-dasharray="2 2" stroke-width="1.5" />
+
+                <!-- containerd (CRI Runtime) (Right) -->
+                <g id="svg-node-containerd-w1" onclick="event.stopPropagation(); showComponentDetails('containerd')" class="svg-node-hover">
+                  <rect x="197" y="321" width="150" height="48" rx="6" fill="#1e1b4b" stroke="#818cf8" stroke-width="1.5" />
+                  <text x="205" y="339" fill="#c7d2fe" font-size="10.5" font-weight="bold">containerd (CRI)</text>
+                  <text x="205" y="352" fill="#a5b4fc" font-size="8">Unix Socket (gRPC)</text>
+                  <text x="205" y="363" fill="#818cf8" font-size="7.5">runc + pause container</text>
+                </g>
+
+                <!-- Pod 1 (Frontend Web App + Sidecar) -->
+                <g id="svg-pod-1" onclick="event.stopPropagation(); showComponentDetails('pod1')" class="svg-node-hover">
+                  <rect x="38" y="377" width="309" height="154" rx="8" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5" id="svg-pod1-border" />
+                  <text x="48" y="394" fill="#38bdf8" font-size="10.5" font-weight="bold">Pod 1 Sandbox (Ephemeral)</text>
+                  <rect x="238" y="383" width="100" height="15" rx="3" fill="#064e3b" id="svg-pod1-badge-bg" />
+                  <text x="243" y="394" fill="#34d399" font-size="8" font-weight="bold" id="svg-pod1-ip-badge">IP: 10.244.1.2</text>
+
+                  <!-- Pod Abstraction: Pause Container Banner -->
+                  <g id="svg-node-sandbox-w1" onclick="event.stopPropagation(); showComponentDetails('pod_sandbox')" class="svg-node-hover">
+                    <rect x="46" y="402" width="293" height="18" rx="3" fill="#0c1b33" stroke="#0284c7" stroke-width="0.8" />
+                    <text x="52" y="414" fill="#7dd3fc" font-size="7.5" font-weight="bold">📦 Pod Abstraction: pause container holds NetNS ➔ localhost</text>
+                  </g>
+
+                  <!-- Main Container -->
+                  <rect x="46" y="425" width="142" height="98" rx="6" fill="#1e293b" stroke="#334155" />
+                  <text x="53" y="440" fill="#f1f5f9" font-size="9" font-weight="bold">Main Container</text>
+                  <text x="53" y="454" fill="#38bdf8" font-size="7.5">nginx:alpine (Web)</text>
+                  <text x="53" y="467" fill="#94a3b8" font-size="7.5">Port: 80</text>
+                  <text x="53" y="480" fill="#34d399" font-size="7.5">Liveness: 200 OK</text>
+                  <text x="53" y="494" fill="#67e8f9" font-size="7">Env: DB_HOST (ConfigMap)</text>
+                  <text x="53" y="508" fill="#fda4af" font-size="7">Env: DB_PASS (Secret)</text>
+
+                  <!-- Sidecar Container -->
+                  <g onclick="event.stopPropagation(); showComponentDetails('sidecar')">
+                    <rect x="195" y="425" width="144" height="98" rx="6" fill="#312e81" stroke="#6366f1" />
+                    <text x="202" y="440" fill="#c7d2fe" font-size="9" font-weight="bold">Sidecar Container</text>
+                    <text x="202" y="454" fill="#a5b4fc" font-size="7.5">fluentd (Logger)</text>
+                    <text x="202" y="467" fill="#e0e7ff" font-size="7.5">Shares localhost (NetNS)</text>
+                    <text x="202" y="480" fill="#c7d2fe" font-size="7.5">Shares storage volume</text>
+                    <text x="202" y="494" fill="#818cf8" font-size="7">Helper pattern</text>
+                    <text x="202" y="508" fill="#a5b4fc" font-size="7">Co-scheduled fate</text>
+                  </g>
+                </g>
+              </g>
+
+              <!-- ── WORKER NODE 2 (BACKEND API WORKLOAD) ── -->
+              <g id="svg-node-worker2" class="svg-node-hover" onclick="showComponentDetails('worker2')">
+                <rect x="380" y="275" width="335" height="268" rx="12" fill="#090d16" stroke="#8b5cf6" stroke-width="1.5" />
+                <text x="395" y="296" fill="#a78bfa" font-size="12" font-weight="bold">WORKER NODE 02: k8s-worker-02</text>
+                <text x="395" y="311" fill="#94a3b8" font-size="9">Internal Node IP: <tspan fill="#a78bfa" font-weight="bold">192.168.1.22</tspan></text>
+
+                <!-- Kubelet (Left) -->
+                <g onclick="event.stopPropagation(); showComponentDetails('kubelet')" class="svg-node-hover">
+                  <rect x="393" y="321" width="148" height="48" rx="6" fill="#1e293b" stroke="#8b5cf6" />
+                  <text x="401" y="339" fill="#a78bfa" font-size="10.5" font-weight="bold">Kubelet Agent</text>
+                  <text x="401" y="352" fill="#94a3b8" font-size="8">Port 10250 (mTLS)</text>
+                  <text x="401" y="363" fill="#c084fc" font-size="7.5">Master Node Sync</text>
+                </g>
+
+                <!-- CRI gRPC Link -->
+                <path d="M 541,345 L 552,345" stroke="#818cf8" stroke-dasharray="2 2" stroke-width="1.5" />
+
+                <!-- containerd (CRI Runtime) (Right) -->
+                <g id="svg-node-containerd-w2" onclick="event.stopPropagation(); showComponentDetails('containerd')" class="svg-node-hover">
+                  <rect x="552" y="321" width="150" height="48" rx="6" fill="#1e1b4b" stroke="#818cf8" stroke-width="1.5" />
+                  <text x="560" y="339" fill="#c7d2fe" font-size="10.5" font-weight="bold">containerd (CRI)</text>
+                  <text x="560" y="352" fill="#a5b4fc" font-size="8">Unix Socket (gRPC)</text>
+                  <text x="560" y="363" fill="#818cf8" font-size="7.5">runc + pause container</text>
+                </g>
+
+                <!-- Pod 2 (Backend API) -->
+                <g id="svg-pod-2" onclick="event.stopPropagation(); showComponentDetails('pod2')" class="svg-node-hover">
+                  <rect x="393" y="377" width="309" height="154" rx="8" fill="#0f172a" stroke="#818cf8" stroke-width="1.5" />
+                  <text x="403" y="394" fill="#818cf8" font-size="10.5" font-weight="bold">Pod 2 Sandbox (Ephemeral)</text>
+                  <rect x="593" y="383" width="100" height="15" rx="3" fill="#064e3b" />
+                  <text x="598" y="394" fill="#34d399" font-size="8" font-weight="bold">IP: 10.244.2.5</text>
+
+                  <!-- Pod Abstraction: Pause Container Banner -->
+                  <g id="svg-node-sandbox-w2" onclick="event.stopPropagation(); showComponentDetails('pod_sandbox')" class="svg-node-hover">
+                    <rect x="401" y="402" width="293" height="18" rx="3" fill="#1e1b4b" stroke="#818cf8" stroke-width="0.8" />
+                    <text x="407" y="414" fill="#c7d2fe" font-size="7.5" font-weight="bold">📦 Pod Abstraction: pause container holds NetNS (10.244.2.5)</text>
+                  </g>
+
+                  <rect x="401" y="425" width="293" height="98" rx="6" fill="#1e293b" stroke="#334155" />
+                  <text x="411" y="442" fill="#f1f5f9" font-size="9.5" font-weight="bold">App Container (Backend API)</text>
+                  <text x="411" y="457" fill="#818cf8" font-size="8">node-api:v2.1 (Express API)</text>
+                  <text x="411" y="471" fill="#94a3b8" font-size="8">Port: 5000 • Ephemeral Lifecycle</text>
+                  <text x="411" y="485" fill="#34d399" font-size="8">Readiness: Ready for Traffic</text>
+                  <text x="411" y="501" fill="#64748b" font-size="7.5">Managed by Deployment ReplicaSet</text>
+                </g>
+              </g>
+
+              <!-- ── WORKER NODE 3 (STATEFUL DATABASE WORKLOAD WITH PVC) ── -->
+              <g id="svg-node-worker3" class="svg-node-hover" onclick="showComponentDetails('worker3')">
+                <rect x="735" y="275" width="340" height="268" rx="12" fill="#090d16" stroke="#ec4899" stroke-width="1.5" />
+                <text x="750" y="296" fill="#f472b6" font-size="12" font-weight="bold">WORKER NODE 03: k8s-worker-03</text>
+                <text x="750" y="311" fill="#94a3b8" font-size="9">Internal Node IP: <tspan fill="#f472b6" font-weight="bold">192.168.1.23</tspan></text>
+
+                <!-- Kubelet (Left) -->
+                <g onclick="event.stopPropagation(); showComponentDetails('kubelet')" class="svg-node-hover">
+                  <rect x="748" y="321" width="150" height="48" rx="6" fill="#1e293b" stroke="#ec4899" />
+                  <text x="756" y="339" fill="#f472b6" font-size="10.5" font-weight="bold">Kubelet Agent</text>
+                  <text x="756" y="352" fill="#94a3b8" font-size="8">Port 10250 (mTLS)</text>
+                  <text x="756" y="363" fill="#f472b6" font-size="7.5">Mounts via CSI</text>
+                </g>
+
+                <!-- CRI gRPC Link -->
+                <path d="M 898,345 L 909,345" stroke="#818cf8" stroke-dasharray="2 2" stroke-width="1.5" />
+
+                <!-- containerd (CRI Runtime) (Right) -->
+                <g id="svg-node-containerd-w3" onclick="event.stopPropagation(); showComponentDetails('containerd')" class="svg-node-hover">
+                  <rect x="909" y="321" width="153" height="48" rx="6" fill="#1e1b4b" stroke="#818cf8" stroke-width="1.5" />
+                  <text x="917" y="339" fill="#c7d2fe" font-size="10.5" font-weight="bold">containerd (CRI)</text>
+                  <text x="917" y="352" fill="#a5b4fc" font-size="8">Unix Socket (gRPC)</text>
+                  <text x="917" y="363" fill="#818cf8" font-size="7.5">runc + pause container</text>
+                </g>
+
+                <!-- Pod 3 (Stateful Database Pod: PostgreSQL) -->
+                <g id="svg-pod-3" onclick="event.stopPropagation(); showComponentDetails('pod3')" class="svg-node-hover">
+                  <rect x="748" y="377" width="314" height="154" rx="8" fill="#0f172a" stroke="#ec4899" stroke-width="1.5" id="svg-pod3-border" />
+                  <text x="758" y="394" fill="#f472b6" font-size="10.5" font-weight="bold">Pod 3 Sandbox (PostgreSQL DB)</text>
+                  <rect x="952" y="383" width="100" height="15" rx="3" fill="#064e3b" id="svg-pod3-badge-bg" />
+                  <text x="957" y="394" fill="#34d399" font-size="8" font-weight="bold" id="svg-pod3-ip-badge">IP: 10.244.3.8</text>
+
+                  <!-- Storage Mount Badge attached to PVC -->
+                  <g onclick="event.stopPropagation(); showComponentDetails('pvc')">
+                    <rect x="756" y="402" width="298" height="18" rx="3" fill="#2e1065" stroke="#a855f7" stroke-width="0.8" />
+                    <text x="762" y="414" fill="#e9d5ff" font-size="7.5" font-weight="bold">📦 Mount: /var/lib/postgresql/data ➔ PVC: db-data-pvc</text>
+                  </g>
+
+                  <rect x="756" y="425" width="298" height="98" rx="6" fill="#1e293b" stroke="#334155" />
+                  <text x="766" y="442" fill="#f1f5f9" font-size="9.5" font-weight="bold">Database Container (PostgreSQL 15)</text>
+                  <text x="766" y="457" fill="#f472b6" font-size="8">postgres:15-alpine • Port 5432</text>
+                  <text x="766" y="471" fill="#fda4af" font-size="8">Credentials from Secret: db-secret</text>
+                  <text x="766" y="485" fill="#34d399" font-size="8">Connected to CNI Mesh (Flat Network)</text>
+                  <text x="766" y="501" fill="#c084fc" font-size="7.5" font-weight="bold">Data persisted safely on Virtual Hard Disk (PV)!</text>
+                </g>
+              </g>
+
+              <!-- ── TIER 5: CNI VIRTUAL NETWORK & PERSISTENT VOLUME CLAIM (PVC) ── -->
+              <!-- CNI Overlay Fabric (Left and Center) -->
+              <g id="svg-node-cni" class="svg-node-hover" onclick="showComponentDetails('cni')">
+                <rect x="25" y="555" width="690" height="85" rx="12" fill="#042f2e" stroke="#10b981" stroke-width="1.8" />
+                <text x="40" y="578" fill="#34d399" font-size="12" font-weight="bold">CNI VIRTUAL NETWORK FABRIC (Subnet: 10.244.0.0/16)</text>
+                <text x="40" y="595" fill="#99f6e4" font-size="9">Puts all 3 Worker Nodes &amp; Pods in a flat virtual mesh • Direct Pod-to-Pod communication without NAT</text>
+                <rect x="40" y="605" width="660" height="24" rx="4" fill="#134e4a" />
+                <text x="50" y="621" fill="#5eead4" font-size="8.5" font-weight="bold">Wire Overlay: VXLAN UDP Port 8472 between 192.168.1.21 ⇄ 192.168.1.22 ⇄ 192.168.1.23</text>
+              </g>
+
+              <!-- PVC (PersistentVolumeClaim) - Storage Request Ticket on Right -->
+              <g id="svg-node-pvc" class="svg-node-hover" onclick="showComponentDetails('pvc')">
+                <rect x="735" y="555" width="340" height="85" rx="12" fill="#2e1065" stroke="#c084fc" stroke-width="1.8" />
+                <text x="750" y="578" fill="#e9d5ff" font-size="12" font-weight="bold">PVC: db-data-pvc (Storage Ticket)</text>
+                <text x="750" y="595" fill="#d8b4fe" font-size="9">Claim: 50Gi • Access: ReadWriteOnce (RWO)</text>
+                <text x="750" y="611" fill="#c084fc" font-size="8.5">Status: Bound to PV pv-ssd-50gb</text>
+                <text x="750" y="627" fill="#f5d0fe" font-size="8 font-weight="bold"">Survives Pod Restarts • Re-binds to new DB Pod!</text>
+              </g>
+
+              <!-- ── TIER 6: STORAGE INFRASTRUCTURE & PERSISTENT VOLUME (PV) ── -->
+              <!-- Architecture Rule Callout (Left and Center) -->
+              <g onclick="showComponentDetails('pv')" class="svg-node-hover">
+                <rect x="25" y="652" width="690" height="92" rx="12" fill="#022c22" stroke="#10b981" stroke-width="1.5" />
+                <text x="40" y="675" fill="#34d399" font-size="11.5" font-weight="bold">DATA PERSISTENCE &amp; POD LIFECYCLE DECOUPLING</text>
+                <text x="40" y="693" fill="#a7f3d0" font-size="9">• When DB Pod restarts, ephemeral container filesystem is wiped, but PVC reattaches to PV disk!</text>
+                <text x="40" y="709" fill="#6ee7b7" font-size="8.5">• Frontend Pod gets DB URL from ConfigMap &amp; DB credentials from Secret without hardcoding.</text>
+                <rect x="40" y="718" width="660" height="18" rx="3" fill="#064e3b" />
+                <text x="50" y="731" fill="#fef08a" font-size="8 font-weight="bold"">⚠️ GOLDEN RULE: Kubernetes does NOT handle data persistence — user/admin manages disks &amp; backups!</text>
+              </g>
+
+              <!-- PersistentVolume (PV) - Virtual Hard Disk on Right -->
+              <g id="svg-node-pv" class="svg-node-hover" onclick="showComponentDetails('pv')">
+                <rect x="735" y="652" width="340" height="92" rx="12" fill="#1e1b4b" stroke="#818cf8" stroke-width="2" />
+                <text x="750" y="675" fill="#c7d2fe" font-size="12" font-weight="bold">PERSISTENT VOLUME: pv-ssd-50gb</text>
+                <text x="750" y="693" fill="#a5b4fc" font-size="9">Virtual Hard Disk (AWS EBS / NVMe SSD / NFS)</text>
+                <text x="750" y="709" fill="#818cf8" font-size="8.5">Capacity: 50Gi • ReclaimPolicy: Retain</text>
+                <text x="750" y="727" fill="#67e8f9" font-size="8 font-weight="bold"">CSI storage driver mounts to Worker 3 • Independent of Pod!</text>
+              </g>
+
+              <!-- ── DYNAMIC ANIMATED VECTOR TRAFFIC PATHS & PACKETS ── -->
+
+              <!-- FLOW 1: INGRESS ➔ SERVICE ➔ PODS -->
+              <path id="svg-track-ingress-service" d="M 135,94 L 135,102"
+                stroke="#a855f7" stroke-width="2.5" fill="none" class="flow-dash-purple" />
+              
+              <!-- Service to Pod 1, Pod 2, Pod 3 -->
+              <path id="svg-track-service-pods" d="M 245,139 L 260,139 L 260,260 L 192,260 L 192,377"
+                stroke="#a855f7" stroke-width="2.5" fill="none" class="flow-dash-purple" />
+              <path id="svg-track-service-pod2" d="M 260,260 L 547,260 L 547,377"
+                stroke="#a855f7" stroke-width="2" fill="none" class="flow-dash-purple" opacity="0.8" />
+              <path id="svg-track-service-pod3" d="M 260,260 L 905,260 L 905,377"
+                stroke="#a855f7" stroke-width="2" fill="none" class="flow-dash-purple" opacity="0.6" />
+
+              <circle id="svg-packet-ingress-svc" r="6" fill="#c084fc" filter="url(#glow-purple)">
+                <animateMotion id="anim-ingress-svc" dur="3s" repeatCount="indefinite"
+                  path="M 135,40 L 135,120 L 260,139 L 260,260 L 192,260 L 192,427" />
+              </circle>
+
+              <!-- FLOW 2: KUBELET ➔ MASTER API SERVER (HEARTBEATS & CONTROLS) -->
+              <!-- Worker 1 Kubelet to API Server -->
+              <path id="svg-track-heartbeat-w1" d="M 192,321 L 192,250 L 377,250 L 377,160"
+                stroke="#38bdf8" stroke-width="2.5" fill="none" class="flow-dash-blue" />
+              <!-- Worker 2 Kubelet to API Server -->
+              <path id="svg-track-heartbeat-w2" d="M 547,321 L 547,250 L 387,250 L 387,160"
+                stroke="#38bdf8" stroke-width="2" fill="none" class="flow-dash-blue" opacity="0.8" />
+              <!-- Worker 3 Kubelet to API Server -->
+              <path id="svg-track-heartbeat-w3" d="M 905,321 L 905,250 L 397,250 L 397,160"
+                stroke="#38bdf8" stroke-width="2" fill="none" class="flow-dash-blue" opacity="0.8" />
+
+              <circle id="svg-packet-hb-w1" r="5" fill="#38bdf8" filter="url(#glow-blue)">
+                <animateMotion id="anim-hb-w1" dur="2.6s" repeatCount="indefinite"
+                  path="M 192,321 L 192,250 L 377,250 L 377,160" />
+              </circle>
+              <circle id="svg-packet-hb-w2" r="5" fill="#38bdf8" filter="url(#glow-blue)">
+                <animateMotion id="anim-hb-w2" dur="2.6s" begin="0.9s" repeatCount="indefinite"
+                  path="M 547,321 L 547,250 L 387,250 L 387,160" />
+              </circle>
+              <circle id="svg-packet-hb-w3" r="5" fill="#38bdf8" filter="url(#glow-blue)">
+                <animateMotion id="anim-hb-w3" dur="2.6s" begin="1.8s" repeatCount="indefinite"
+                  path="M 905,321 L 905,250 L 397,250 L 397,160" />
+              </circle>
+
+              <!-- FLOW 3: POD-TO-POD CNI VIRTUAL NETWORK (EAST-WEST: FRONTEND ➔ DB) -->
+              <!-- Pod 1 on Worker 1 down to CNI overlay across to DB Pod 3 on Worker 3 -->
+              <path id="svg-track-pod2pod" d="M 192,531 L 192,597 L 905,597 L 905,531"
+                stroke="#10b981" stroke-width="3" fill="none" class="flow-dash-green" />
+
+              <circle id="svg-packet-p2p" r="6" fill="#34d399" filter="url(#glow-green)">
+                <animateMotion id="anim-p2p" dur="3.2s" repeatCount="indefinite"
+                  path="M 192,531 L 192,597 L 905,597 L 905,531" />
+              </circle>
+
+              <!-- FLOW 4: CONFIGMAP & SECRET INJECTION FLOW (CONTROL PLANE ➔ POD 1 & POD 3) -->
+              <path id="svg-track-config-inject" d="M 282,237 L 282,377"
+                stroke="#0284c7" stroke-width="2" fill="none" class="flow-dash-blue" />
+              <path id="svg-track-secret-inject" d="M 817,237 L 817,377"
+                stroke="#f43f5e" stroke-width="2" fill="none" class="flow-dash-red" />
+
+              <circle id="svg-packet-config" r="5" fill="#38bdf8" filter="url(#glow-cyan)">
+                <animateMotion id="anim-config" dur="2s" repeatCount="indefinite" path="M 282,237 L 282,377" />
+              </circle>
+              <circle id="svg-packet-secret" r="5" fill="#fb7185">
+                <animateMotion id="anim-secret" dur="2s" begin="0.5s" repeatCount="indefinite" path="M 817,237 L 817,377" />
+              </circle>
+
+              <!-- FLOW 5: STORAGE WRITE STREAM (DB POD 3 ➔ PVC ➔ PV VIRTUAL HARD DISK) -->
+              <path id="svg-track-db-storage" d="M 905,531 L 905,555 L 905,652"
+                stroke="#818cf8" stroke-width="3" fill="none" class="flow-dash-purple" />
+
+              <circle id="svg-packet-storage" r="6" fill="#a5b4fc" filter="url(#glow-indigo)">
+                <animateMotion id="anim-storage" dur="1.8s" repeatCount="indefinite" path="M 905,531 L 905,555 L 905,700" />
+              </circle>
+
+              <!-- FLOW 6: CONTROL PLANE INTERNAL LOOP -->
+              <path id="svg-track-apiserver-etcd" d="M 470,105 L 485,105"
+                stroke="#f59e0b" stroke-width="2" fill="none" class="flow-dash-amber" />
+              <path id="svg-track-apiserver-sched" d="M 665,105 L 680,105"
+                stroke="#a855f7" stroke-width="2" fill="none" class="flow-dash-purple" />
+              <path id="svg-track-sched-ctrl" d="M 860,105 L 875,105"
+                stroke="#10b981" stroke-width="2" fill="none" class="flow-dash-green" />
+
+              <circle id="svg-packet-ctrl" r="4" fill="#fbbf24">
+                <animateMotion id="anim-ctrl" dur="1.5s" repeatCount="indefinite" path="M 470,105 L 485,105" />
+              </circle>
+
+              <!-- FLOW 7: KUBELET ➔ CRI (CONTAINERD) gRPC CALL -->
+              <path id="svg-track-cri" d="M 186,345 L 202,345"
+                stroke="#818cf8" stroke-width="2.5" fill="none" class="flow-dash-purple" />
+              <circle id="svg-packet-cri" r="4.5" fill="#c7d2fe" filter="url(#glow-blue)">
+                <animateMotion id="anim-cri" dur="1.2s" repeatCount="indefinite" path="M 186,345 L 202,345" />
+              </circle>
+
+              <!-- Alert track for Probe Failure -->
+              <path id="svg-track-alert" d="M 192,321 L 192,250 L 377,250 L 377,160"
+                stroke="#f43f5e" stroke-width="3.5" fill="none" class="flow-dash-red" style="display:none;" />
+              <circle id="svg-packet-alert" r="6" fill="#f43f5e" filter="url(#glow-red)" style="display:none;">
+                <animateMotion id="anim-alert" dur="1.2s" repeatCount="indefinite"
+                  path="M 192,321 L 192,250 L 377,250 L 377,160" />
+              </circle>
+
+            </svg>
+          </div>
+        </div>
+
+      </div>
+
+    </section>
+
+    <!-- ── SECTION 2: COMPONENT DETAILS POP-UP PANEL ────────────── -->
+    <section id="component-details-panel" class="space-y-6">
+      <div class="glass-panel p-6 sm:p-8 rounded-3xl border border-slate-800 space-y-6" id="details-card-container">
+        
+        <!-- Header -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
+          <div>
+            <div class="flex items-center gap-2 mb-1">
+              <span class="text-xs font-mono font-bold tracking-wider uppercase px-2.5 py-0.5 rounded bg-sky-500/10 text-sky-400 border border-sky-500/30">
+                Interactive Inspector
+              </span>
+              <h2 class="text-xl sm:text-2xl font-bold text-white flex items-center gap-2">
+                <i data-lucide="info" class="w-5 h-5 text-sky-400"></i>
+                <span id="detail-title-heading">Component Details &amp; Operational Flow</span>
+              </h2>
+            </div>
+            <p class="text-xs text-slate-400">
+              Details for the element currently clicked in the topology diagram:
+            </p>
+          </div>
+
+          <!-- Quick Navigation Pills to jump to components -->
+          <div class="flex flex-wrap gap-1.5 text-xs font-mono">
+            <button id="btn-detail-apiserver" onclick="showComponentDetails('apiserver')" class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-sky-300 hover:border-sky-500 transition-all">
+              API Server
+            </button>
+            <button id="btn-detail-etcd" onclick="showComponentDetails('etcd')" class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-amber-300 hover:border-amber-500 transition-all">
+              etcd
+            </button>
+            <button id="btn-detail-scheduler" onclick="showComponentDetails('scheduler')" class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-purple-300 hover:border-purple-500 transition-all">
+              Scheduler
+            </button>
+            <button id="btn-detail-controller" onclick="showComponentDetails('controller')" class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-emerald-300 hover:border-emerald-500 transition-all">
+              Controller Mgr
+            </button>
+            <button id="btn-detail-kubelet" onclick="showComponentDetails('kubelet')" class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-emerald-300 hover:border-emerald-500 transition-all">
+              Kubelet
+            </button>
+            <button id="btn-detail-containerd" onclick="showComponentDetails('containerd')" class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-indigo-300 hover:border-indigo-500 transition-all">
+              containerd (CRI)
+            </button>
+            <button id="btn-detail-sandbox" onclick="showComponentDetails('pod_sandbox')" class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-sky-300 hover:border-sky-500 transition-all">
+              Pod Abstraction
+            </button>
+            <button id="btn-detail-pod1" onclick="showComponentDetails('pod1')" class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-sky-300 hover:border-sky-500 transition-all">
+              Frontend Pod
+            </button>
+            <button id="btn-detail-pod3" onclick="showComponentDetails('pod3')" class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-pink-300 hover:border-pink-500 transition-all">
+              Database Pod
+            </button>
+            <button id="btn-detail-configmap" onclick="showComponentDetails('configmap')" class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-cyan-300 hover:border-cyan-500 transition-all">
+              ConfigMap
+            </button>
+            <button id="btn-detail-secret" onclick="showComponentDetails('secret')" class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-rose-300 hover:border-rose-500 transition-all">
+              Secret
+            </button>
+            <button id="btn-detail-pvc" onclick="showComponentDetails('pvc')" class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-purple-300 hover:border-purple-500 transition-all">
+              PVC (Claim)
+            </button>
+            <button id="btn-detail-pv" onclick="showComponentDetails('pv')" class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-indigo-300 hover:border-indigo-500 transition-all">
+              PV (Virtual Disk)
+            </button>
+            <button id="btn-detail-service" onclick="showComponentDetails('service')" class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-purple-300 hover:border-purple-500 transition-all">
+              Service
+            </button>
+            <button id="btn-detail-ingress" onclick="showComponentDetails('ingress')" class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-amber-300 hover:border-amber-500 transition-all">
+              Ingress
+            </button>
+            <button id="btn-detail-cni" onclick="showComponentDetails('cni')" class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-emerald-400 hover:border-emerald-300 transition-all">
+              CNI Network
+            </button>
+            <button id="btn-detail-coredns" onclick="showComponentDetails('coredns')" class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-sky-400 hover:border-sky-300 transition-all">
+              CoreDNS
+            </button>
+            <button id="btn-detail-csi" onclick="showComponentDetails('csi')" class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-yellow-300 hover:border-yellow-200 transition-all">
+              CSI Driver
+            </button>
+            <button id="btn-detail-cloudcontroller" onclick="showComponentDetails('cloudcontroller')" class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-teal-300 hover:border-teal-200 transition-all">
+              Cloud Controller
+            </button>
+            <button id="btn-detail-kubeproxy" onclick="showComponentDetails('kubeproxy')" class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-cyan-300 hover:border-cyan-200 transition-all">
+              kube-proxy
+            </button>
+            <button id="btn-detail-kubectl" onclick="showComponentDetails('kubectl')" class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-slate-300 hover:border-slate-100 transition-all">
+              kubectl CLI
+            </button>
+          </div>
+        </div>
+
+        <!-- Populated Details Card -->
+        <div class="bg-slate-950 p-6 sm:p-7 rounded-2xl border border-slate-800 shadow-inner space-y-5" id="detail-card-body">
+          <!-- Dynamically populated by showComponentDetails() -->
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ── SECTION 3: EPHEMERAL PODS VS STABLE SERVICES DEEP DIVE ── -->
+    <section id="ephemeral-vs-service" class="space-y-8">
+      <div class="border-b border-slate-800 pb-4">
+        <span class="text-xs font-mono font-bold tracking-wider uppercase text-purple-400">Core Kubernetes Philosophy</span>
+        <h2 class="text-2xl sm:text-3xl font-bold text-white mt-1">Why Pods Are Ephemeral &amp; Why Services Are Permanent</h2>
+        <p class="text-slate-400 text-sm mt-1">
+          Understanding the problem of ephemeral IP addresses and how Services and Ingress solve routing and load balancing.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        
+        <!-- Box 1: The Ephemeral Pod Problem -->
+        <div class="glass-card p-6 rounded-2xl border border-slate-800 space-y-3">
+          <div class="flex items-center gap-2.5 text-rose-400 font-bold font-mono text-sm">
+            <i data-lucide="alert-circle" class="w-5 h-5"></i>
+            <span>1. Ephemeral Pods &amp; Dynamic IPs</span>
+          </div>
+          <p class="text-xs text-slate-300 leading-relaxed">
+            Pods can be created, destroyed, and rescheduled anytime. Whenever a Pod restarts or scales, <strong>it receives a brand new internal IP address</strong>. You can never hardcode Pod IP addresses in your frontend or configuration.
+          </p>
+          <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800 text-[11px] font-mono text-slate-400">
+            <div>Pod 1: <span class="text-rose-300">10.244.1.2</span> (Dies 💥)</div>
+            <div>Pod 1 (new): <span class="text-amber-300">10.244.1.99</span> (New IP!)</div>
+          </div>
+        </div>
+
+        <!-- Box 2: Services to the Rescue -->
+        <div class="glass-card p-6 rounded-2xl border border-purple-500/30 space-y-3">
+          <div class="flex items-center gap-2.5 text-purple-400 font-bold font-mono text-sm">
+            <i data-lucide="shield-check" class="w-5 h-5"></i>
+            <span>2. Services: Permanent Virtual IPs</span>
+          </div>
+          <p class="text-xs text-slate-300 leading-relaxed">
+            A <strong>Kubernetes Service</strong> attaches a permanent virtual IP (ClusterIP) that never changes. It automatically tracks healthy pod endpoints and load-balances traffic across them.
+          </p>
+          <div class="p-3 rounded-xl bg-slate-900/90 border border-purple-500/20 text-[11px] font-mono text-slate-300">
+            <div>Service: <span class="text-purple-300 font-bold">10.96.0.100:80</span> (Fixed forever)</div>
+            <div>Endpoints: <span class="text-emerald-400">[10.244.1.2, 10.244.2.5]</span></div>
+          </div>
+        </div>
+
+        <!-- Box 3: Ingress DNS Gateway -->
+        <div class="glass-card p-6 rounded-2xl border border-amber-500/30 space-y-3">
+          <div class="flex items-center gap-2.5 text-amber-400 font-bold font-mono text-sm">
+            <i data-lucide="globe" class="w-5 h-5"></i>
+            <span>3. Ingress: DNS &amp; External Routes</span>
+          </div>
+          <p class="text-xs text-slate-300 leading-relaxed">
+            NodePort works (`node_ip:30080`), but is awkward for production. <strong>Ingress</strong> provides DNS routing (`app.example.com/api`), SSL certificates, and path-based routing straight to your Services.
+          </p>
+          <div class="p-3 rounded-xl bg-slate-900/90 border border-amber-500/20 text-[11px] font-mono text-slate-300">
+            <div>DNS Host: <span class="text-amber-300 font-bold">app.example.com</span></div>
+            <div>Routes: <span class="text-sky-300">/api ➔ api-svc</span> • <span class="text-sky-300">/ ➔ web-svc</span></div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ── SECTION 5: DECOUPLED CONFIGURATION & DATA PERSISTENCE (CONFIGMAP, SECRET, PV & PVC) ── -->
+    <section id="config-storage-deepdive" class="space-y-8">
+      <div class="border-b border-slate-800 pb-4">
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-mono font-bold tracking-wider uppercase px-2.5 py-0.5 rounded bg-sky-500/10 text-sky-400 border border-sky-500/30">
+            Storage &amp; State Decoupling
+          </span>
+          <span class="text-xs font-mono font-bold tracking-wider uppercase px-2.5 py-0.5 rounded bg-indigo-500/10 text-indigo-400 border border-indigo-500/30">
+            Frontend + DB Scenario
+          </span>
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-bold text-white mt-2">
+          ConfigMaps, Secrets, PV &amp; PVC: Decoupling State from Ephemeral Pods
+        </h2>
+        <p class="text-slate-400 text-sm mt-1 max-w-4xl">
+          Say you have two pods: a <strong>Frontend Pod</strong> and a <strong>Database (DB) Pod</strong>. Hardcoding connection strings or credentials inside container images is insecure and brittle. Furthermore, because Pods are ephemeral, any data saved inside a container is permanently lost when it crashes. Here is how Kubernetes solves both problems.
+        </p>
+      </div>
+
+      <!-- 4 Core Pillars Grid -->
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+        
+        <!-- Pillar 1: ConfigMap -->
+        <div class="glass-card p-6 rounded-2xl border border-sky-500/30 space-y-3 relative overflow-hidden">
+          <div class="absolute top-0 right-0 w-24 h-24 bg-sky-500/10 rounded-full blur-2xl pointer-events-none"></div>
+          <div class="flex items-center gap-2.5 text-sky-400 font-bold font-mono text-sm">
+            <i data-lucide="file-text" class="w-5 h-5"></i>
+            <span>1. ConfigMap (Plaintext)</span>
+          </div>
+          <p class="text-xs text-slate-300 leading-relaxed">
+            Stores non-sensitive configuration details like <strong>DB URL (<code class="text-sky-300">db-service</code>)</strong>, ports (<code class="text-sky-300">5432</code>), and config files.
+          </p>
+          <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800 text-[11px] font-mono text-slate-300 space-y-1">
+            <div class="text-slate-500"># Injected as Env Var or File:</div>
+            <div><span class="text-sky-400">DB_HOST:</span> "db-service"</div>
+            <div><span class="text-sky-400">DB_PORT:</span> "5432"</div>
+          </div>
+          <p class="text-[11px] text-slate-400">
+            <strong>Key Benefit:</strong> Change configuration without rebuilding or pushing Docker images!
+          </p>
+        </div>
+
+        <!-- Pillar 2: Secret -->
+        <div class="glass-card p-6 rounded-2xl border border-rose-500/30 space-y-3 relative overflow-hidden">
+          <div class="absolute top-0 right-0 w-24 h-24 bg-rose-500/10 rounded-full blur-2xl pointer-events-none"></div>
+          <div class="flex items-center gap-2.5 text-rose-400 font-bold font-mono text-sm">
+            <i data-lucide="key" class="w-5 h-5"></i>
+            <span>2. Secret (Confidential)</span>
+          </div>
+          <p class="text-xs text-slate-300 leading-relaxed">
+            Similar to ConfigMap, but engineered specifically for sensitive credentials like <strong>DB passwords</strong>, API tokens, and TLS certificates.
+          </p>
+          <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800 text-[11px] font-mono text-slate-300 space-y-1">
+            <div class="text-slate-500"># Encrypted / Base64 in etcd:</div>
+            <div><span class="text-rose-400">DB_USER:</span> "postgres"</div>
+            <div><span class="text-rose-400">DB_PASS:</span> "********"</div>
+          </div>
+          <p class="text-[11px] text-slate-400">
+            <strong>Key Benefit:</strong> Mounted via RAM (<code class="text-rose-300">tmpfs</code>) — never printed in Dockerfiles or Git repos.
+          </p>
+        </div>
+
+        <!-- Pillar 3: PVC -->
+        <div class="glass-card p-6 rounded-2xl border border-purple-500/30 space-y-3 relative overflow-hidden">
+          <div class="absolute top-0 right-0 w-24 h-24 bg-purple-500/10 rounded-full blur-2xl pointer-events-none"></div>
+          <div class="flex items-center gap-2.5 text-purple-400 font-bold font-mono text-sm">
+            <i data-lucide="ticket" class="w-5 h-5"></i>
+            <span>3. PVC (Storage Ticket)</span>
+          </div>
+          <p class="text-xs text-slate-300 leading-relaxed">
+            <strong>PersistentVolumeClaim</strong> is the Pod's storage request ticket. The developer specifies desired size (<code class="text-purple-300">50Gi</code>) and access mode (<code class="text-purple-300">ReadWriteOnce</code>).
+          </p>
+          <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800 text-[11px] font-mono text-slate-300 space-y-1">
+            <div class="text-slate-500"># Mount inside Pod:</div>
+            <div><span class="text-purple-400">Claim:</span> "db-data-pvc"</div>
+            <div><span class="text-purple-400">MountPath:</span> /var/lib/postgresql/data</div>
+          </div>
+          <p class="text-[11px] text-slate-400">
+            <strong>Key Benefit:</strong> Decouples the application from cloud storage vendors (EBS, NFS, Ceph).
+          </p>
+        </div>
+
+        <!-- Pillar 4: PV -->
+        <div class="glass-card p-6 rounded-2xl border border-indigo-500/30 space-y-3 relative overflow-hidden">
+          <div class="absolute top-0 right-0 w-24 h-24 bg-indigo-500/10 rounded-full blur-2xl pointer-events-none"></div>
+          <div class="flex items-center gap-2.5 text-indigo-400 font-bold font-mono text-sm">
+            <i data-lucide="hard-drive" class="w-5 h-5"></i>
+            <span>4. PV (Virtual Hard Disk)</span>
+          </div>
+          <p class="text-xs text-slate-300 leading-relaxed">
+            <strong>PersistentVolume</strong> is the actual piece of virtual hard disk storage in the cluster, managed by CSI drivers (AWS EBS gp3, GCP PD, NVMe SSD).
+          </p>
+          <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800 text-[11px] font-mono text-slate-300 space-y-1">
+            <div class="text-slate-500"># Independent of Pod:</div>
+            <div><span class="text-indigo-400">PV Name:</span> "pv-ssd-50gb"</div>
+            <div><span class="text-indigo-400">Capacity:</span> 50Gi (Retain Policy)</div>
+          </div>
+          <p class="text-[11px] text-slate-400">
+            <strong>Key Benefit:</strong> Lives outside the ephemeral container lifecycle — data survives pod deletion!
+          </p>
+        </div>
+
+      </div>
+
+      <!-- GOLDEN RULE CALLOUT (From user instructions) -->
+      <div class="p-6 rounded-2xl bg-amber-950/30 border border-amber-500/40 relative overflow-hidden space-y-3">
+        <div class="flex items-start gap-3">
+          <div class="p-2 rounded-xl bg-amber-500/20 text-amber-400 shrink-0">
+            <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+          </div>
+          <div class="space-y-1.5">
+            <h4 class="text-base font-bold text-amber-300 font-mono">
+              Crucial Architectural Principle: Kubernetes Does NOT Handle Data Persistence!
+            </h4>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              As emphasized in the Kubernetes architecture guide: <strong>Kubernetes does not handle data persistence — it is the user's job to handle!</strong>
+            </p>
+            <p class="text-xs text-slate-400 leading-relaxed">
+              Kubernetes provides the abstraction layer (attaching, mounting, and unmounting volumes to pods via CSI drivers). However, the actual storage durability, hardware failure recovery, RAID replication, cloud disk provisioning, and <strong>backup strategy (e.g. daily EBS snapshots, Velero backups, disaster recovery)</strong> are 100% the responsibility of the DevOps engineer and storage administrator.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Scenario Architecture Walkthrough: Frontend Pod + DB Pod -->
+      <div class="glass-panel p-6 sm:p-8 rounded-3xl border border-slate-800 space-y-6">
+        <h3 class="text-lg font-bold text-white font-mono flex items-center gap-2">
+          <i data-lucide="git-merge" class="w-5 h-5 text-sky-400"></i>
+          Step-by-Step Scenario: Frontend Pod Communicating with Database Pod
+        </h3>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 text-xs font-mono">
+          
+          <!-- Code Block 1: ConfigMap & Secret Manifests -->
+          <div class="space-y-3">
+            <span class="text-sky-300 font-bold block flex items-center gap-1.5">
+              <i data-lucide="code" class="w-4 h-4 text-sky-400"></i> 1. Decoupling Configuration &amp; Credentials (YAML)
+            </span>
+            <div class="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-3 text-[11px]">
+              <div class="text-slate-400">
+                <span class="text-amber-400 font-bold"># ConfigMap (Plaintext Configuration)</span>
+<pre class="text-sky-300 mt-1">apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config
+data:
+  DB_HOST: "db-service"
+  DB_PORT: "5432"
+  APP_ENV: "production"</pre>
+              </div>
+
+              <div class="border-t border-slate-900 pt-3 text-slate-400">
+                <span class="text-rose-400 font-bold"># Secret (Base64 Encrypted Sensitive Data)</span>
+<pre class="text-rose-300 mt-1">apiVersion: v1
+kind: Secret
+metadata:
+  name: db-secret
+type: Opaque
+data:
+  DB_USER: cG9zdGdyZXM=      # base64 'postgres'
+  DB_PASS: c3VwZXJzZWNyZXQ=  # base64 'supersecret'</pre>
+              </div>
+            </div>
+            <p class="text-[11px] text-slate-400 leading-relaxed font-sans">
+              Frontend Pod mounts both without hardcoding: <code class="text-sky-300 font-mono">envFrom: configMapRef</code> and <code class="text-rose-300 font-mono">envFrom: secretRef</code>. If the DB host or password changes, only the ConfigMap/Secret is updated.
+            </p>
+          </div>
+
+          <!-- Code Block 2: PVC & Pod Volume Mount Manifests -->
+          <div class="space-y-3">
+            <span class="text-purple-300 font-bold block flex items-center gap-1.5">
+              <i data-lucide="hard-drive" class="w-4 h-4 text-purple-400"></i> 2. Persistent Storage (PVC ➔ Virtual Hard Disk)
+            </span>
+            <div class="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-3 text-[11px]">
+              <div class="text-slate-400">
+                <span class="text-purple-400 font-bold"># PVC (PersistentVolumeClaim)</span>
+<pre class="text-purple-300 mt-1">apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: db-data-pvc
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 50Gi</pre>
+              </div>
+
+              <div class="border-t border-slate-900 pt-3 text-slate-400">
+                <span class="text-indigo-400 font-bold"># DB Pod mounting the PVC</span>
+<pre class="text-indigo-300 mt-1">spec:
+  containers:
+  - name: postgres
+    image: postgres:15-alpine
+    volumeMounts:
+    - mountPath: /var/lib/postgresql/data
+      name: db-storage
+  volumes:
+  - name: db-storage
+    persistentVolumeClaim:
+      claimName: db-data-pvc</pre>
+              </div>
+            </div>
+            <p class="text-[11px] text-slate-400 leading-relaxed font-sans">
+              When DB Pod crashes or is rescheduled to another node, Kubernetes attaches the same virtual hard disk to the newly scheduled pod.
+            </p>
+          </div>
+
+        </div>
+
+      </div>
+
+    </section>
+
+    <!-- ── SECTION 6: CONTAINER RUNTIME & POD ABSTRACTION DEEP DIVE ── -->
+    <section id="container-runtime-deepdive" class="space-y-8">
+      <div class="border-b border-slate-800 pb-4">
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-mono font-bold tracking-wider uppercase px-2.5 py-0.5 rounded bg-indigo-500/10 text-indigo-400 border border-indigo-500/30">
+            Low-Level Engine
+          </span>
+          <span class="text-xs font-mono font-bold tracking-wider uppercase px-2.5 py-0.5 rounded bg-sky-500/10 text-sky-400 border border-sky-500/30">
+            CRI &amp; Linux Namespaces
+          </span>
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-bold text-white mt-2">
+          Container Runtime (containerd &amp; CRI) &amp; How Pods Abstract Containers
+        </h2>
+        <p class="text-slate-400 text-sm mt-1 max-w-4xl">
+          Kubernetes does <strong>not</strong> manage bare Docker or containerd containers directly. Instead, Kubernetes introduces the <strong>Pod</strong> as the fundamental abstraction. Explore how Kubelet commands the Container Runtime Interface (CRI), why dockershim was deprecated, and how the mysterious <strong>pause container</strong> binds multiple containers into a single network identity.
+        </p>
+      </div>
+
+      <!-- Execution Stack Flow Graphic: PodSpec to Kernel -->
+      <div class="glass-panel p-6 sm:p-8 rounded-3xl border border-slate-800 space-y-4">
+        <span class="text-xs font-mono font-bold tracking-wider uppercase text-indigo-400 block flex items-center gap-2">
+          <i data-lucide="cpu" class="w-4 h-4 text-indigo-400"></i>
+          The Pod Execution Pipeline: From YAML Spec to Kernel Namespaces
+        </span>
+
+        <div class="grid grid-cols-1 md:grid-cols-5 gap-3 text-xs font-mono">
+          <div class="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-2 relative">
+            <span class="text-sky-400 font-bold block text-[11px]">1. API Server / Kubelet</span>
+            <p class="text-slate-400 text-[10.5px] leading-relaxed">
+              Kubelet watches the API Server and receives the declared <code class="text-sky-300">PodSpec</code>.
+            </p>
+            <div class="text-[9.5px] text-slate-500">syncLoop ➔ podWorkers</div>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-2 relative">
+            <span class="text-purple-400 font-bold block text-[11px]">2. CRI gRPC Interface</span>
+            <p class="text-slate-400 text-[10.5px] leading-relaxed">
+              Kubelet calls <code class="text-purple-300">RunPodSandbox()</code> over Unix socket <code class="text-slate-300">/run/containerd/containerd.sock</code>.
+            </p>
+            <div class="text-[9.5px] text-slate-500">gRPC Protobuf RPCs</div>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-950 border border-indigo-500/40 bg-indigo-950/20 space-y-2 relative">
+            <span class="text-indigo-300 font-bold block text-[11px]">3. containerd Daemon</span>
+            <p class="text-slate-300 text-[10.5px] leading-relaxed">
+              Pulls OCI image, prepares rootfs overlays, and delegates execution to <code class="text-indigo-300">containerd-shim</code>.
+            </p>
+            <div class="text-[9.5px] text-indigo-400 font-bold">Daemonless Shims</div>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-950 border border-amber-500/40 bg-amber-950/20 space-y-2 relative">
+            <span class="text-amber-300 font-bold block text-[11px]">4. Pause Container</span>
+            <p class="text-slate-300 text-[10.5px] leading-relaxed">
+              Spawns <code class="text-amber-300">registry.k8s.io/pause</code>. Holds the Linux Network (NET) and IPC namespaces open.
+            </p>
+            <div class="text-[9.5px] text-amber-400 font-bold">CNI wires IP: 10.244.1.2</div>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-950 border border-emerald-500/40 bg-emerald-950/20 space-y-2 relative">
+            <span class="text-emerald-300 font-bold block text-[11px]">5. App &amp; Sidecars (runc)</span>
+            <p class="text-slate-300 text-[10.5px] leading-relaxed">
+              App (<code class="text-emerald-300">nginx</code>) &amp; sidecar (<code class="text-emerald-300">fluentd</code>) join the pause NetNS via <code class="text-slate-300">--net=container:pause</code>.
+            </p>
+            <div class="text-[9.5px] text-emerald-400 font-bold">Shares localhost &amp; IP!</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3 In-Depth Pillars -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+
+        <!-- Pillar 1: Container Runtime & Dockershim Removal -->
+        <div class="glass-card p-6 rounded-2xl border border-indigo-500/30 space-y-4">
+          <div class="flex items-center gap-2.5 text-indigo-400 font-bold font-mono text-sm">
+            <i data-lucide="layers" class="w-5 h-5 text-indigo-400"></i>
+            <span>1. CRI &amp; Why Dockershim Was Removed</span>
+          </div>
+
+          <p class="text-xs text-slate-300 leading-relaxed">
+            In early Kubernetes releases, Docker was hardcoded into the Kubelet through an internal adapter called <strong>dockershim</strong>. However, Docker Engine was designed for humans—containing desktop tooling, image builders, and Swarm clustering—creating high memory overhead.
+          </p>
+
+          <div class="p-3.5 rounded-xl bg-slate-900 border border-slate-800 space-y-2 text-[11px] font-mono text-slate-300">
+            <div class="text-slate-400 font-bold">The Evolution:</div>
+            <div class="text-rose-300 line-through">Legacy: Kubelet ➔ Dockershim ➔ Docker Daemon ➔ containerd ➔ runc</div>
+            <div class="text-emerald-400 font-bold">Modern K8s: Kubelet ➔ CRI (gRPC) ➔ containerd ➔ containerd-shim ➔ runc</div>
+          </div>
+
+          <p class="text-xs text-slate-400 leading-relaxed">
+            <strong>Dockershim was removed in Kubernetes v1.24.</strong> Today, Kubelet communicates directly with standard CRI runtimes like <strong>containerd</strong> or <strong>CRI-O</strong> via the Unix socket <code class="text-indigo-300 font-mono">/run/containerd/containerd.sock</code>.
+          </p>
+
+          <div class="p-2.5 rounded-lg bg-indigo-950/40 border border-indigo-500/30 text-[11px] text-indigo-200">
+            <strong>containerd-shim:</strong> Keeps running containers alive even if the containerd daemon restarts during a node upgrade!
+          </div>
+        </div>
+
+        <!-- Pillar 2: How Pods Abstract Containers & The Pause Container -->
+        <div class="glass-card p-6 rounded-2xl border border-sky-500/30 space-y-4">
+          <div class="flex items-center gap-2.5 text-sky-400 font-bold font-mono text-sm">
+            <i data-lucide="box" class="w-5 h-5 text-sky-400"></i>
+            <span>2. How Pods Abstract Containers</span>
+          </div>
+
+          <p class="text-xs text-slate-300 leading-relaxed">
+            Linux kernels do not have a concept called a "Pod"—only processes, namespaces, and cgroups. Kubernetes creates the Pod abstraction using the <strong>pause container</strong> (<code class="text-sky-300 font-mono">registry.k8s.io/pause</code>).
+          </p>
+
+          <div class="p-3.5 rounded-xl bg-slate-900 border border-slate-800 space-y-1.5 text-[11px] font-mono text-slate-300">
+            <div class="text-amber-400 font-bold">The Pause Container's Job:</div>
+            <div>• Tiny C program (~700 KB) that executes <code class="text-sky-300">pause()</code> syscall</div>
+            <div>• CNI assigns the Pod IP to this pause container</div>
+            <div>• Holds open the <strong>Linux Network (NET)</strong> &amp; <strong>IPC</strong> namespaces</div>
+            <div>• Reaps orphaned child processes as PID 1</div>
+          </div>
+
+          <p class="text-xs text-slate-400 leading-relaxed">
+            When you run multiple containers in a Pod (like our <strong>Frontend Nginx</strong> + <strong>Fluentd sidecar</strong>), both join the pause container's network namespace:
+          </p>
+
+          <div class="p-2.5 rounded-lg bg-sky-950/40 border border-sky-500/30 text-[11px] text-sky-200 space-y-1">
+            <div>✓ <strong>Shared localhost:</strong> Fluentd talks to Nginx via <code class="text-white font-mono">127.0.0.1:80</code>.</div>
+            <div>✓ <strong>Shared IP:</strong> Both share Pod IP <code class="text-white font-mono">10.244.1.2</code>.</div>
+            <div>✓ <strong>Port Space:</strong> Containers cannot collide on ports inside the same Pod!</div>
+          </div>
+        </div>
+
+        <!-- Pillar 3: Node Debugging: crictl vs docker CLI -->
+        <div class="glass-card p-6 rounded-2xl border border-emerald-500/30 space-y-4">
+          <div class="flex items-center gap-2.5 text-emerald-400 font-bold font-mono text-sm">
+            <i data-lucide="terminal" class="w-5 h-5 text-emerald-400"></i>
+            <span>3. Node Debugging: crictl CLI Cheatsheet</span>
+          </div>
+
+          <p class="text-xs text-slate-300 leading-relaxed">
+            Because Docker daemon is no longer installed on modern Kubernetes nodes, typing <code class="text-rose-400 font-mono">docker ps</code> fails. DevOps engineers use <strong>crictl</strong>, the dedicated CRI CLI debugger.
+          </p>
+
+          <div class="p-3.5 rounded-xl bg-slate-900 border border-slate-800 space-y-2 text-[11px] font-mono">
+            <div>
+              <span class="text-emerald-400 font-bold"># List Pod Sandboxes on Worker Node</span>
+              <div class="text-slate-300">crictl pods</div>
+            </div>
+            <div>
+              <span class="text-emerald-400 font-bold"># List Containers inside Pods</span>
+              <div class="text-slate-300">crictl ps</div>
+            </div>
+            <div>
+              <span class="text-emerald-400 font-bold"># Inspect Low-Level OCI &amp; NetNS</span>
+              <div class="text-slate-300">crictl inspect &lt;container-id&gt;</div>
+            </div>
+            <div>
+              <span class="text-emerald-400 font-bold"># View Logs Directly from Runtime</span>
+              <div class="text-slate-300">crictl logs &lt;container-id&gt;</div>
+            </div>
+          </div>
+
+          <div class="p-2.5 rounded-lg bg-emerald-950/40 border border-emerald-500/30 text-[11px] text-emerald-200">
+            <strong>Pro-Tip:</strong> Configure endpoint in <code class="text-white font-mono">/etc/crictl.yaml</code>:
+            <div class="text-slate-300 mt-1 font-mono text-[10px]">runtime-endpoint: unix:///run/containerd/containerd.sock</div>
+          </div>
+        </div>
+
+      </div>
+
+    </section>
+
+    <!-- ── SECTION 7: CNI VIRTUAL NETWORK SPECIFICATION ─────────── -->
+    <section id="cni-deepdive" class="space-y-8">
+      <div class="border-b border-slate-800 pb-4">
+        <span class="text-xs font-mono font-bold tracking-wider uppercase text-emerald-400">Networking Fabric</span>
+        <h2 class="text-2xl sm:text-3xl font-bold text-white mt-1">CNI Virtual Network: Flat Multi-Node Mesh</h2>
+        <p class="text-slate-400 text-sm mt-1">
+          How Container Network Interface (CNI) connects all worker nodes and pods into a single virtual network.
+        </p>
+      </div>
+
+      <div class="glass-panel p-6 sm:p-8 rounded-3xl border border-slate-800 space-y-6">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 text-xs font-mono">
+          <div class="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
+            <span class="text-emerald-400 font-bold block">1. Node Communication</span>
+            <p class="text-slate-300 text-[11px] leading-relaxed">
+              Every worker node has its own IP (e.g. 192.168.1.21-23) and communicates with other nodes over this internal underlay IP.
+            </p>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
+            <span class="text-sky-400 font-bold block">2. Single Virtual Network</span>
+            <p class="text-slate-300 text-[11px] leading-relaxed">
+              The CNI plugin assigns each worker node a subnet slice (e.g. 10.244.1.0/24, 10.244.2.0/24, 10.244.3.0/24) unified in 10.244.0.0/16.
+            </p>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
+            <span class="text-purple-400 font-bold block">3. Direct Pod-to-Pod</span>
+            <p class="text-slate-300 text-[11px] leading-relaxed">
+              Any pod can ping or call any other pod on any worker node directly without NAT or port mapping.
+            </p>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
+            <span class="text-amber-400 font-bold block">4. Multi-Container Pods</span>
+            <p class="text-slate-300 text-[11px] leading-relaxed">
+              Containers inside the same Pod share the exact same network namespace and IP address; they communicate via <code>localhost</code>.
+        <!-- CNI Implementation Architecture Comparison Matrix -->
+        <div class="border-t border-slate-800 pt-6">
+          <div class="flex items-center justify-between mb-4">
+            <h4 class="text-sm font-bold text-white font-mono flex items-center gap-2">
+              <i data-lucide="layers" class="w-4 h-4 text-emerald-400"></i>
+              Major CNI Plugin Architectures Compared
+            </h4>
+            <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-500/30">
+              Layer 3/4 Implementation
+            </span>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs font-mono">
+            <div class="p-5 rounded-2xl bg-slate-950 border border-slate-800 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <h5 class="font-bold text-white text-sm">Flannel</h5>
+                <span class="text-[10px] px-2 py-0.5 rounded bg-slate-900 text-slate-400 border border-slate-800">VXLAN Overlay</span>
+              </div>
+              <p class="text-slate-300 text-[11px] leading-relaxed">
+                Simple and lightweight overlay network. Encapsulates Layer 2 Ethernet frames inside UDP packets (port 8472) across physical nodes. Minimal resource footprint, but lacks built-in NetworkPolicy enforcement.
+              </p>
+              <div class="text-[10px] text-slate-400 bg-slate-900 p-2 rounded">
+                Ideal for: Learning clusters, small deployments, and edge environments.
+              </div>
+            </div>
+
+            <div class="p-5 rounded-2xl bg-slate-950 border border-emerald-500/30 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <h5 class="font-bold text-emerald-300 text-sm">Calico</h5>
+                <span class="text-[10px] px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-500/30">BGP / IP-in-IP</span>
+              </div>
+              <p class="text-slate-300 text-[11px] leading-relaxed">
+                Enterprise-grade flat networking. Distributes routing tables directly across physical switches or nodes using Border Gateway Protocol (BGP). Features high-performance Linux NetworkPolicies.
+              </p>
+              <div class="text-[10px] text-emerald-300 bg-slate-900 p-2 rounded">
+                Ideal for: Production enterprise clusters, multi-tenant security compliance.
+              </div>
+            </div>
+
+            <div class="p-5 rounded-2xl bg-slate-950 border border-sky-500/30 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <h5 class="font-bold text-sky-300 text-sm">Cilium</h5>
+                <span class="text-[10px] px-2 py-0.5 rounded bg-sky-950 text-sky-300 border border-sky-500/30">eBPF Kernel</span>
+              </div>
+              <p class="text-slate-300 text-[11px] leading-relaxed">
+                Next-generation networking leveraging extended Berkeley Packet Filters (eBPF). Bypasses iptables entirely in the Linux kernel for line-rate routing, L7 API-aware security filtering, and transparent wire-encryption.
+              </p>
+              <div class="text-[10px] text-sky-300 bg-slate-900 p-2 rounded">
+                Ideal for: Ultra-high throughput, planetary scale, service mesh observability.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── SECTION 8: CONTROL PLANE VS WORKER NODES DEEP DIVE ────── -->
+    <section id="controlplane-worker-deepdive" class="space-y-8">
+      <div class="border-b border-slate-800 pb-4">
+        <span class="text-xs font-mono font-bold tracking-wider uppercase text-sky-400">Node Archetypes</span>
+        <h2 class="text-2xl sm:text-3xl font-bold text-white mt-1">Control Plane vs. Worker Nodes: Deep Dive &amp; Matrix</h2>
+        <p class="text-slate-400 text-sm mt-1">
+          The separation of orchestration logic (The Brain) from application container execution (The Muscle).
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+        <!-- Control Plane Deep Dive -->
+        <div class="glass-card p-6 sm:p-7 rounded-3xl border border-slate-800 space-y-4">
+          <div class="flex items-center gap-3 border-b border-slate-800 pb-4">
+            <div class="p-2.5 rounded-xl bg-k8s-500/20 text-k8s-400 border border-k8s-500/40">
+              <i data-lucide="cpu" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h3 class="text-base sm:text-lg font-bold text-white">The Control Plane: Master Architecture</h3>
+              <span class="text-xs text-slate-400 font-mono">The Brain &amp; Orchestration Nervous System</span>
+            </div>
+          </div>
+
+          <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+            The Control Plane makes global decisions about the cluster (such as scheduling pods), detects and responds to cluster events (such as replacing crashed pods), and guarantees the declared desired state.
+          </p>
+
+          <div class="space-y-3 pt-2 text-xs">
+            <div class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800 space-y-1.5">
+              <span class="font-bold text-white flex items-center gap-2">
+                <i data-lucide="shield" class="w-4 h-4 text-sky-400"></i> The API Server Request Pipeline
+              </span>
+              <p class="text-slate-400 leading-relaxed text-[11px]">
+                Every request to <code class="text-sky-300">kube-apiserver</code> passes through 4 mandatory sequential gates:
+              </p>
+              <div class="grid grid-cols-4 gap-1.5 text-center font-mono text-[10px] pt-1">
+                <div class="p-1.5 rounded bg-slate-950 border border-slate-800 text-sky-300">1. Authentication</div>
+                <div class="p-1.5 rounded bg-slate-950 border border-slate-800 text-purple-300">2. Authorization</div>
+                <div class="p-1.5 rounded bg-slate-950 border border-slate-800 text-amber-300">3. Admission</div>
+                <div class="p-1.5 rounded bg-slate-950 border border-slate-800 text-emerald-300">4. etcd Write</div>
+              </div>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800 space-y-1.5">
+              <span class="font-bold text-white flex items-center gap-2">
+                <i data-lucide="database" class="w-4 h-4 text-amber-400"></i> etcd Quorum &amp; High Availability
+              </span>
+              <p class="text-slate-400 leading-relaxed text-[11px]">
+                etcd uses the Raft consensus algorithm. To tolerate failure of $F$ nodes, an etcd cluster requires $2F + 1$ members (e.g., 3 nodes tolerate 1 failure; 5 nodes tolerate 2 failures). A 2-node cluster has no higher availability than a 1-node cluster because a quorum of $(2/2)+1 = 2$ is needed!
+              </p>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800 space-y-1.5">
+              <span class="font-bold text-white flex items-center gap-2">
+                <i data-lucide="refresh-cw" class="w-4 h-4 text-emerald-400"></i> The Reconciliation Loop Pattern
+              </span>
+              <p class="text-slate-400 leading-relaxed text-[11px]">
+                Controllers do not operate via fire-and-forget commands. They execute continuous loops:
+                <code class="text-emerald-300 block bg-slate-950 p-1.5 rounded mt-1 font-mono">reconcile() { current = getActual(); desired = getDesired(); if (current != desired) fix(); }</code>
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Worker Node Deep Dive -->
+        <div class="glass-card p-6 sm:p-7 rounded-3xl border border-slate-800 space-y-4">
+          <div class="flex items-center gap-3 border-b border-slate-800 pb-4">
+            <div class="p-2.5 rounded-xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/40">
+              <i data-lucide="server" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h3 class="text-base sm:text-lg font-bold text-white">Worker Node Architecture</h3>
+              <span class="text-xs text-slate-400 font-mono">The Muscle &amp; Container Execution Engine</span>
+            </div>
+          </div>
+
+          <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+            Worker nodes provide the compute, memory, and storage capacity where applications run. Each node runs the daemons required to receive instructions, manage containers, and wire up network routing.
+          </p>
+
+          <div class="space-y-3 pt-2 text-xs">
+            <div class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800 space-y-1.5">
+              <span class="font-bold text-white flex items-center gap-2">
+                <i data-lucide="activity" class="w-4 h-4 text-emerald-400"></i> The kubelet &amp; PLEG (Pod Lifecycle Event Generator)
+              </span>
+              <p class="text-slate-400 leading-relaxed text-[11px]">
+                The kubelet does not rely on polling. PLEG watches runtime container events, translates them into internal Pod status records, and streams periodic node heartbeats via Node Leases (<code class="text-emerald-300">kube-node-lease</code> namespace) every 10 seconds.
+              </p>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800 space-y-1.5">
+              <span class="font-bold text-white flex items-center gap-2">
+                <i data-lucide="split" class="w-4 h-4 text-cyan-400"></i> kube-proxy: iptables vs IPVS vs eBPF
+              </span>
+              <p class="text-slate-400 leading-relaxed text-[11px]">
+                Historically, kube-proxy used Linux <code class="text-cyan-300">iptables</code> ($O(n)$ rule evaluation). Modern clusters use <code class="text-cyan-300">IPVS</code> ($O(1)$ IP hash tables) or bypass kube-proxy entirely via <code class="text-cyan-300">eBPF</code> (Cilium) directly in the kernel network path.
+              </p>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800 space-y-1.5">
+              <span class="font-bold text-white flex items-center gap-2">
+                <i data-lucide="box" class="w-4 h-4 text-purple-400"></i> The Pause Container (Infra Container)
+              </span>
+              <p class="text-slate-400 leading-relaxed text-[11px]">
+                For every Pod, the container runtime first boots an invisible, lightweight <strong class="text-purple-300">pause container</strong>. It claims the Linux network namespace, IP address, and IPC namespace so that user containers can crash or restart without resetting the Pod's network IP!
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Master vs Worker Comparison Matrix Table -->
+      <div class="glass-panel p-6 rounded-3xl border border-slate-800 space-y-4">
+        <h4 class="text-base font-bold text-white flex items-center gap-2 font-mono">
+          <i data-lucide="table" class="w-4 h-4 text-amber-400"></i>
+          Master Node (Control Plane) vs. Worker Node: Architectural Matrix
+        </h4>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs font-mono">
+            <thead>
+              <tr class="border-b border-slate-800 text-slate-400 bg-slate-950/60">
+                <th class="p-3">Attribute</th>
+                <th class="p-3 text-sky-400">Master Node (Control Plane)</th>
+                <th class="p-3 text-emerald-400">Worker Node (Data Plane)</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800 text-slate-300">
+              <tr>
+                <td class="p-3 font-bold text-white">Primary Role</td>
+                <td class="p-3 text-sky-300">Cluster state management, API validation, scheduling, self-healing orchestration</td>
+                <td class="p-3 text-emerald-300">Executing user workloads, network packet forwarding, storage volume mounting</td>
+              </tr>
+              <tr>
+                <td class="p-3 font-bold text-white">Core Processes</td>
+                <td class="p-3">kube-apiserver, etcd, kube-scheduler, kube-controller-manager</td>
+                <td class="p-3">kubelet, kube-proxy, containerd / CRI-O, CNI plugin agent</td>
+              </tr>
+              <tr>
+                <td class="p-3 font-bold text-white">Listening Ports</td>
+                <td class="p-3">6443 (API), 2379-2380 (etcd), 10259 (Scheduler), 10257 (Controller)</td>
+                <td class="p-3">10250 (kubelet), 10256 (kube-proxy health), 30000-32767 (NodePort range)</td>
+              </tr>
+              <tr>
+                <td class="p-3 font-bold text-white">Workload Execution</td>
+                <td class="p-3 text-rose-300">Repels user pods by default via ControlPlane taint</td>
+                <td class="p-3 text-emerald-300">Runs application pods (Deployments, StatefulSets, DaemonSets)</td>
+              </tr>
+              <tr>
+                <td class="p-3 font-bold text-white">High Availability Model</td>
+                <td class="p-3">Leader Election (Scheduler &amp; Controllers) + Raft Quorum (etcd, 3 or 5 nodes)</td>
+                <td class="p-3">Horizontal Scaling; Pods automatically rescheduled if a worker crashes</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── SECTION 9: SCHEDULING, TAINTS, TOLERATIONS & VICINITY TOPOLOGY ── -->
+    <section id="arch-taints-vicinity" class="space-y-8">
+      <div class="border-b border-slate-800 pb-4 flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+        <div>
+          <span class="text-xs font-mono font-bold tracking-wider uppercase text-purple-400">Scheduler Mechanics &amp; Node Affinity</span>
+          <h2 class="text-2xl sm:text-3xl font-bold text-white mt-1">Pod Placement: Taints, Tolerations &amp; Vicinity Topology</h2>
+          <p class="text-slate-400 text-sm mt-1">
+            How kube-scheduler filters candidate nodes, isolates compute resources via Taints, and honors Vicinity &amp; Locality constraints.
+          </p>
+        </div>
+        <span class="text-xs font-mono px-3 py-1 rounded-full bg-purple-950 text-purple-300 border border-purple-500/30">
+          Filtering &amp; Scoring Engine
+        </span>
+      </div>
+
+      <!-- The 3 Pillars of Placement -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5 text-xs">
+        <div class="p-5 rounded-2xl bg-slate-950 border border-slate-800 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-rose-400 font-mono flex items-center gap-1.5">
+              <i data-lucide="shield-alert" class="w-4 h-4"></i> 1. Node Taints
+            </span>
+            <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-rose-950 text-rose-300">Repel Pods</span>
+          </div>
+          <p class="text-slate-300 leading-relaxed text-[11px]">
+            A <strong>Taint</strong> is placed on a Node to ensure no pods can schedule onto it unless the pod explicitly tolerates that taint.
+          </p>
+          <div class="bg-slate-900 p-2.5 rounded-lg border border-slate-800 font-mono text-[11px] text-slate-300 space-y-1">
+            <span class="text-rose-400 block font-bold">Key=Value:Effect</span>
+            <div>• <code>NoSchedule</code>: Denies new pods</div>
+            <div>• <code>PreferNoSchedule</code>: Avoids if possible</div>
+            <div>• <code>NoExecute</code>: Evicts running pods</div>
+          </div>
+        </div>
+
+        <div class="p-5 rounded-2xl bg-slate-950 border border-slate-800 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-emerald-400 font-mono flex items-center gap-1.5">
+              <i data-lucide="key" class="w-4 h-4"></i> 2. Pod Tolerations
+            </span>
+            <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-950 text-emerald-300">Unlock Nodes</span>
+          </div>
+          <p class="text-slate-300 leading-relaxed text-[11px]">
+            A <strong>Toleration</strong> is applied to a Pod's specification allowing (but not forcing) the pod to schedule onto nodes with matching taints.
+          </p>
+          <div class="bg-slate-900 p-2.5 rounded-lg border border-slate-800 font-mono text-[11px] text-slate-300">
+            <span class="text-emerald-400 block font-bold">In PodSpec:</span>
+            <pre class="text-[10px] text-slate-400 mt-1">tolerations:
+- key: "gpu"
+  operator: "Equal"
+  value: "true"
+  effect: "NoSchedule"</pre>
+          </div>
+        </div>
+
+        <div class="p-5 rounded-2xl bg-slate-950 border border-slate-800 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-purple-400 font-mono flex items-center gap-1.5">
+              <i data-lucide="map-pin" class="w-4 h-4"></i> 3. Vicinity &amp; Locality
+            </span>
+            <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-purple-950 text-purple-300">Topology Aware</span>
+          </div>
+          <p class="text-slate-300 leading-relaxed text-[11px]">
+            <strong>Vicinity</strong> refers to network or physical proximity (such as availability zone, rack, datacenter room, or NUMA socket).
+          </p>
+          <div class="bg-slate-900 p-2.5 rounded-lg border border-slate-800 font-mono text-[11px] text-slate-300 space-y-1">
+            <span class="text-purple-400 block font-bold">Vicinity Taints &amp; Topology Spread:</span>
+            <div>• Co-locate chatty pods in the same rack</div>
+            <div>• Spread replicas across zones for HA</div>
+            <div>• Tag isolated edge vicinities</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── INTERACTIVE TAINTS & VICINITY SIMULATOR ── -->
+      <div class="p-5 sm:p-6 rounded-2xl bg-slate-950 border border-slate-800 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800 pb-3">
+          <div>
+            <h4 class="text-sm font-bold text-white font-mono flex items-center gap-2">
+              <i data-lucide="play-circle" class="w-4 h-4 text-purple-400"></i>
+              Interactive Scheduler Playground: Taints, Tolerations &amp; Vicinity
+            </h4>
+            <p class="text-xs text-slate-400 mt-0.5">
+              Configure node taints and pod tolerations below, then click "Simulate Scheduling" to observe how kube-scheduler evaluates placement:
+            </p>
+          </div>
+          <button onclick="runTaintSimulation()" id="btn-run-taint-sim"
+            class="px-4 py-2 rounded-xl text-xs font-mono font-bold bg-purple-600 hover:bg-purple-500 text-white shadow-lg shadow-purple-900/30 transition-all flex items-center gap-2 self-start sm:self-auto">
+            <i data-lucide="cpu" class="w-4 h-4"></i> Simulate Scheduling
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs font-mono">
+          <!-- Worker 1 Taint Config -->
+          <div class="p-4 rounded-xl bg-slate-900 border border-slate-800 space-y-2">
+            <span class="text-emerald-400 font-bold block">k8s-worker-01 (zone: us-east-1a)</span>
+            <label class="text-[11px] text-slate-400 block">Apply Node Taint:</label>
+            <select id="select-taint-node1" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2 text-xs text-slate-300 focus:border-purple-500 focus:outline-none">
+              <option value="none">No Taint (Open to all pods)</option>
+              <option value="gpu">gpu=true:NoSchedule (GPU workloads only)</option>
+              <option value="vicinity-a">vicinity=zone-a:NoSchedule (Local Zone Vicinity)</option>
+            </select>
+          </div>
+
+          <!-- Worker 2 Taint Config -->
+          <div class="p-4 rounded-xl bg-slate-900 border border-slate-800 space-y-2">
+            <span class="text-emerald-400 font-bold block">k8s-worker-02 (zone: us-east-1b)</span>
+            <label class="text-[11px] text-slate-400 block">Apply Node Taint:</label>
+            <select id="select-taint-node2" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2 text-xs text-slate-300 focus:border-purple-500 focus:outline-none">
+              <option value="none">No Taint (Open to all pods)</option>
+              <option value="memory">high-mem=true:NoSchedule (Memory Heavy)</option>
+              <option value="vicinity-b">vicinity=zone-b:NoSchedule (Local Zone Vicinity)</option>
+            </select>
+          </div>
+
+          <!-- New Incoming Pod Config -->
+          <div class="p-4 rounded-xl bg-slate-900 border border-sky-500/30 space-y-2">
+            <span class="text-sky-400 font-bold block">Incoming Pod Blueprint</span>
+            <label class="text-[11px] text-slate-400 block">Pod Toleration:</label>
+            <select id="select-pod-toleration" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2 text-xs text-slate-300 focus:border-purple-500 focus:outline-none">
+              <option value="none">No Tolerations (Standard Web Pod)</option>
+              <option value="gpu">Tolerates: gpu=true:NoSchedule</option>
+              <option value="vicinity-a">Tolerates: vicinity=zone-a:NoSchedule</option>
+              <option value="memory">Tolerates: high-mem=true:NoSchedule</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Scheduler Simulation Output Console -->
+        <div id="taint-simulation-log" class="p-4 rounded-xl bg-slate-900 border border-slate-800 font-mono text-xs space-y-1.5 text-slate-300">
+          <span class="text-purple-400 font-bold block">[Scheduler Ready]</span>
+          <p class="text-slate-400">Click "Simulate Scheduling" to test how kube-scheduler's Predicate Filter accepts or repels the pod across Master and Worker nodes.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── SECTION 10: PORTS & FIREWALL MATRIX ─────────────────── -->
+    <section id="ports-matrix" class="space-y-6">
+      <div class="glass-panel p-6 sm:p-8 rounded-3xl border border-slate-800 space-y-4">
+        <h3 class="text-lg font-bold text-white font-mono flex items-center gap-2">
+          <i data-lucide="shield" class="w-5 h-5 text-sky-400"></i>
+          Cluster Firewall &amp; Port Requirements (1 Master + 3 Workers)
+        </h3>
+        <p class="text-xs text-slate-400">
+          Essential port access matrix for cluster orchestration:
+        </p>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs font-mono">
+          <div class="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
+            <span class="text-sky-400 font-bold block border-b border-slate-800 pb-2">Master Node (192.168.1.10)</span>
+            <div class="space-y-1.5 text-slate-300">
+              <div class="flex justify-between py-1 border-b border-slate-900">
+                <span class="text-white font-bold">TCP 6443</span>
+                <span class="text-slate-400">kube-apiserver (Workers &amp; kubectl)</span>
+              </div>
+              <div class="flex justify-between py-1 border-b border-slate-900">
+                <span class="text-white font-bold">TCP 2379-2380</span>
+                <span class="text-slate-400">etcd database client/peer</span>
+              </div>
+              <div class="flex justify-between py-1 border-b border-slate-900">
+                <span class="text-white font-bold">TCP 10259</span>
+                <span class="text-slate-400">kube-scheduler</span>
+              </div>
+              <div class="flex justify-between py-1">
+                <span class="text-white font-bold">TCP 10257</span>
+                <span class="text-slate-400">kube-controller-manager</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
+            <span class="text-emerald-400 font-bold block border-b border-slate-800 pb-2">Worker Nodes (192.168.1.21, .22, .23)</span>
+            <div class="space-y-1.5 text-slate-300">
+              <div class="flex justify-between py-1 border-b border-slate-900">
+                <span class="text-white font-bold">TCP 10250</span>
+                <span class="text-slate-400">Kubelet API</span>
+              </div>
+              <div class="flex justify-between py-1 border-b border-slate-900">
+                <span class="text-white font-bold">TCP 30000-32767</span>
+                <span class="text-slate-400">NodePort Services</span>
+              </div>
+              <div class="flex justify-between py-1">
+                <span class="text-emerald-400 font-bold">UDP 8472</span>
+                <span class="text-slate-400">CNI Overlay VXLAN Mesh</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ── Footer ────────────────────────────────────────────────── -->
+  <footer class="bg-slate-950 border-t border-slate-800 py-8 text-center text-xs text-slate-500 space-y-2">
+    <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div class="flex items-center space-x-2">
+        <i data-lucide="compass" class="w-4 h-4 text-k8s-400"></i>
+        <span class="font-bold text-slate-400">DevOps Learning Hub</span>
+        <span>•</span>
+        <span>Kubernetes Architecture (1 Master, 3 Workers)</span>
+      </div>
+      <div class="flex items-center space-x-4 text-slate-400">
+        <a href="kubernetes_index.html" class="hover:text-white transition-colors">K8s Fundamentals</a>
+        <a href="../docker/docker_index.html" class="hover:text-white transition-colors">Docker</a>
+        <a href="../Networking/Network_index.html" class="hover:text-white transition-colors">Networking</a>
+        <a href="../index.html" class="hover:text-white transition-colors">All Modules</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ── Interactive JavaScript Logic ──────────────────────────── -->
+  <script>
+    // Detailed Component Registry (Built from content.md & K8s Architecture)
+    const componentDetails = {
+      apiserver: {
+        name: "kube-apiserver",
+        subtitle: "The Brain of Kubernetes — Central Communication Hub",
+        layer: "Master Node (Control Plane)",
+        network: "TCP Port 6443 (TLS/REST)",
+        role: "The central REST management gateway of Kubernetes. As stated in the architecture guide, all components communicate with each other through the API Server. No other component talks directly to etcd or to each other.",
+        mechanics: "Authenticates requests (X.509 certs/OIDC), authorizes them via RBAC, applies admission control webhooks, updates cluster state in etcd, and streams pod placement events to Kubelets.",
+        trafficFlow: "Kubelets send heartbeats ➔ API Server. Operators run kubectl ➔ API Server. Scheduler and Controller Manager watch API Server for state updates.",
+        whyNeeded: "Without the API Server, the cluster has no brain. Workloads cannot be scheduled, scaled, or managed.",
+        command: "kubectl cluster-info\nkubectl get --raw='/readyz'"
+      },
+      etcd: {
+        name: "etcd Key-Value Store",
+        subtitle: "Cluster Database & Distributed Single Source of Truth",
+        layer: "Master Node (Control Plane)",
+        network: "TCP Port 2379 (Clients) / 2380 (Peers)",
+        role: "Consistent, highly-available key-value store. Stores all Kubernetes configuration, cluster state, secrets, and pod specifications.",
+        mechanics: "Uses the Raft consensus algorithm. Strictly isolated from the rest of the cluster — ONLY the kube-apiserver is permitted to read or write to etcd.",
+        trafficFlow: "kube-apiserver ➔ etcd (Read/Write transactions on every pod creation, deletion, or node heartbeat lease renewal).",
+        whyNeeded: "If etcd is lost, all cluster history and state disappear. Regular etcd snapshots (backups) are mandatory in production.",
+        command: "etcdctl endpoint health\netcdctl snapshot save /var/backup/etcd-backup.db"
+      },
+      scheduler: {
+        name: "kube-scheduler",
+        subtitle: "Pod Placement & Workload Distribution Engine",
+        layer: "Master Node (Control Plane)",
+        network: "TCP Port 10259",
+        role: "Watches for newly created Pods with no assigned node and schedules them to the most optimal worker node based on resource availability.",
+        mechanics: "Runs a 2-step pipeline: 1. Filtering (Predicates) to eliminate nodes lacking CPU, RAM, or matching taints. 2. Scoring (Priorities) to rank remaining nodes for balanced load.",
+        trafficFlow: "Watches API Server for unscheduled pods (spec.nodeName == ''). Once node is selected, sends binding request back to API Server.",
+        whyNeeded: "Without the scheduler, new pods remain indefinitely in 'Pending' state and never start on worker nodes.",
+        command: "kubectl get events --field-selector reason=Scheduled"
+      },
+      controller: {
+        name: "kube-controller-manager",
+        subtitle: "Continuous Control & Reconciliation Loop Manager",
+        layer: "Master Node (Control Plane)",
+        network: "TCP Port 10257",
+        role: "Runs core controller loops that continuously compare the declared desired state against the actual running cluster state and reconciles discrepancies.",
+        mechanics: "Includes Node Controller (detects dead worker nodes), ReplicaSet Controller (maintains correct pod replica count), and Endpoints Controller (updates Services).",
+        trafficFlow: "Continuous loop: Queries API Server ➔ Compares actual state with desired state ➔ Issues mutations to API Server to self-heal.",
+        whyNeeded: "Powers Kubernetes self-healing! If a pod crashes or node goes down, Controller Manager detects it and replaces it automatically.",
+        command: "kubectl get componentstatuses"
+      },
+      master: {
+        name: "Master Node (k8s-master-01)",
+        subtitle: "Cluster Control Plane — The Brain",
+        layer: "Control Plane Host",
+        network: "Internal IP: 192.168.1.10",
+        role: "Hosts the 4 core control plane daemons (API Server, etcd, Scheduler, Controller Manager). Controls cluster lifecycle and operations.",
+        mechanics: "Runs Linux OS with container runtime or systemd services. Protected by default with a 'NoSchedule' taint so user workloads do not run on the master.",
+        trafficFlow: "Communicates with all 3 worker nodes via mutual TLS over the underlay network (192.168.1.0/24).",
+        whyNeeded: "The brain of the entire cluster. In HA production, deployed across 3 or 5 master nodes with stacked etcd.",
+        command: "kubectl get nodes -l node-role.kubernetes.io/control-plane"
+      },
+      kubelet: {
+        name: "Kubelet Agent",
+        subtitle: "Worker Node Captain & Pod Lifecycle Controller",
+        layer: "Worker Nodes (Installed on all 3 Workers)",
+        network: "TCP Port 10250 (mTLS)",
+        role: "Primary agent installed on every worker node. Controls K8s functionalities in worker nodes, communicates with the Master API Server, and ensures pods are running.",
+        mechanics: "Receives PodSpecs from API Server, commands container runtime (containerd) via CRI to start containers, executes health probes, and streams periodic heartbeats to API Server.",
+        trafficFlow: "Worker Node Kubelet ➔ Master API Server (Port 6443) every few seconds with NodeLease updates and container statuses.",
+        whyNeeded: "Without Kubelet, worker nodes cannot run pods or communicate with the control plane; node becomes 'NotReady'.",
+        command: "systemctl status kubelet\njournalctl -u kubelet -f"
+      },
+      worker1: {
+        name: "Worker Node 01 (k8s-worker-01)",
+        subtitle: "Workload Execution Host (The Muscle)",
+        layer: "Worker Tier",
+        network: "Node IP: 192.168.1.21 • CNI Subnet: 10.244.1.0/24",
+        role: "Executes application pods. Each worker node gets its own internal IP (192.168.1.21) and communicates with other nodes over this IP.",
+        mechanics: "Runs Kubelet, container runtime (containerd), kube-proxy, and CNI virtual interface (cni0 bridge). Runs Pod 1 with main container & sidecar.",
+        trafficFlow: "Communicates with Master via Node IP :6443. Communicates with Worker 2 and 3 via CNI VXLAN UDP port 8472.",
+        whyNeeded: "Provides compute, memory, and storage resources to host container workloads.",
+        command: "kubectl describe node k8s-worker-01"
+      },
+      worker2: {
+        name: "Worker Node 02 (k8s-worker-02)",
+        subtitle: "Workload Execution Host (The Muscle)",
+        layer: "Worker Tier",
+        network: "Node IP: 192.168.1.22 • CNI Subnet: 10.244.2.0/24",
+        role: "Second worker node in the cluster. Hosts Pod 2 (Backend API).",
+        mechanics: "Contains independent Kubelet agent and containerd runtime. Connected to CNI virtual network with subnet 10.244.2.0/24.",
+        trafficFlow: "Receives load-balanced requests from Kubernetes Service. Receives cross-node requests from Pod 1 over CNI.",
+        whyNeeded: "Distributes workloads across multiple machines for high availability and fault tolerance.",
+        command: "kubectl describe node k8s-worker-02"
+      },
+      worker3: {
+        name: "Worker Node 03 (k8s-worker-03)",
+        subtitle: "Workload Execution Host (The Muscle)",
+        layer: "Worker Tier",
+        network: "Node IP: 192.168.1.23 • CNI Subnet: 10.244.3.0/24",
+        role: "Third worker node in the cluster. Hosts Pod 3 (Redis Cache / Data Worker).",
+        mechanics: "Participates in the 3-node worker pool. Provides failure redundancy if Worker 1 or 2 goes down.",
+        trafficFlow: "Accessible from Pods on Worker 1 and 2 via the flat CNI virtual mesh without NAT.",
+        whyNeeded: "Ensures 3-way fault tolerance and provides capacity for horizontal pod autoscaling.",
+        command: "kubectl describe node k8s-worker-03"
+      },
+      pod1: {
+        name: "Pod 1 (Ephemeral Multi-Container Pod)",
+        subtitle: "Container Abstraction with Main App & Sidecar Container",
+        layer: "Application Pod (Worker Node 01)",
+        network: "Internal IP: 10.244.1.2 (Ephemeral)",
+        role: "Smallest deployable unit in K8s. As explained in the architecture guide, pods are ephemeral abstractions of containers. Usually one container per pod, but may run extra containers and sidecars as well.",
+        mechanics: "Runs an infra 'pause' container that holds the network namespace, plus 2 containers: 1. nginx:alpine (Main web server) and 2. fluentd (Sidecar log collector). Both share localhost and storage volumes.",
+        trafficFlow: "Receives HTTP traffic from Kubernetes Service. Pings Pod 3 on Worker 3 over CNI virtual network.",
+        whyNeeded: "Provides isolation, scaling, and allows helper sidecar patterns (logging, proxying, monitoring) alongside main containers.",
+        command: "kubectl get pods -o wide\nkubectl logs pod-1 -c fluentd"
+      },
+      pod2: {
+        name: "Pod 2 (Ephemeral Backend API Pod)",
+        subtitle: "Single Container Application Pod",
+        layer: "Application Pod (Worker Node 02)",
+        network: "Internal IP: 10.244.2.5 (Ephemeral)",
+        role: "Runs application backend API. Pods are ephemeral and can be created, destroyed, or moved anytime.",
+        mechanics: "Single container pod running node-api:v2.1. Automatically registered in Kubernetes Service EndpointSlice.",
+        trafficFlow: "Receives routed requests from Service. Queries database or cache on other nodes.",
+        whyNeeded: "Demonstrates standard single-container pod pattern distributed across worker nodes.",
+        command: "kubectl get pod pod-2 -o jsonpath='{.status.podIP}'"
+      },
+      pod3: {
+        name: "Pod 3 (Stateful PostgreSQL Database Pod)",
+        subtitle: "Database Workload Connected to PVC & Virtual Hard Disk",
+        layer: "Application Pod (Worker Node 03)",
+        network: "Internal IP: 10.244.3.8 (Ephemeral) • Port: 5432",
+        role: "Runs PostgreSQL database. As detailed in the architecture guide, in a 2-pod setup (Frontend and DB), DB credentials must not be printed/posted on containers; instead, ConfigMap provides DB_HOST and Secret provides DB_PASS. Furthermore, since pods are ephemeral, this DB pod mounts a PVC (db-data-pvc) bound to a Persistent Volume (PV) so database data is never lost when the pod restarts.",
+        mechanics: "Listens on TCP port 5432. Mounts `/var/lib/postgresql/data` from PVC `db-data-pvc`. If the pod crashes, Kubernetes replaces the pod, gives it a new ephemeral IP, and reattaches the same Persistent Volume Virtual Disk seamlessly.",
+        trafficFlow: "Frontend Pod 1 (10.244.1.2) connects to DB Pod 3 over CNI virtual network using DB_HOST and Secret credentials. DB Pod writes transactions through PVC ➔ PV Virtual Hard Disk.",
+        whyNeeded: "Demonstrates stateful workloads in Kubernetes: separating compute (ephemeral pod) from storage (persistent volume).",
+        command: "kubectl get pod pod-3\nkubectl describe pod pod-3 | grep -A 4 Volumes"
+      },
+      configmap: {
+        name: "ConfigMap (External Configuration Store)",
+        subtitle: "Decoupled Plaintext Application Configuration",
+        layer: "Cluster Configuration Tier",
+        network: "Managed via API Server :6443 • Stored in etcd",
+        role: "Stores non-sensitive configuration details like DB URL, hostname, port, and external configuration files (e.g., nginx.conf). Decouples configuration from container images so images remain immutable across dev, staging, and production environments.",
+        mechanics: "Stored as key-value pairs in etcd. Injected into Pods as environment variables (envFrom / configMapKeyRef) or mounted as files in the container filesystem (volumes.configMap). When ConfigMap is updated, mounted configuration files update dynamically without rebuilding container images.",
+        trafficFlow: "Frontend Pod loads DB_HOST='db-service' and DB_PORT='5432' on container startup ➔ Uses this service name to resolve endpoints over CoreDNS.",
+        whyNeeded: "Say there are 2 pods: frontend and DB. Hardcoding the DB URL inside the frontend container image means you must rebuild and re-push images every time your database changes or runs in another environment. ConfigMap makes configurations external and portable.",
+        command: "kubectl create configmap app-config --from-literal=DB_HOST=db-service --from-literal=DB_PORT=5432\nkubectl get configmap app-config -o yaml"
+      },
+      secret: {
+        name: "Kubernetes Secret (Confidential Credentials Store)",
+        subtitle: "Base64 & KMS-Encrypted Sensitive Data Store",
+        layer: "Cluster Security Tier",
+        network: "Managed via API Server :6443 • Stored in etcd (KMS)",
+        role: "Like a ConfigMap, but specifically engineered for sensitive credentials: DB usernames, passwords, API keys, SSH keys, and TLS certificates. Prevents credentials from being hardcoded or printed/posted on containers and Git repositories.",
+        mechanics: "Base64 encoded by default (and encrypted at rest in etcd using KMS envelope encryption). Mounted into containers via in-memory RAM mounts (tmpfs, never written to physical worker node disk!) or injected as environment variables (secretKeyRef). Protected by strict RBAC policies.",
+        trafficFlow: "API Server securely injects db-secret into Frontend Pod 1 and Database Pod 3 at startup. Neither container prints or posts the password in plaintext logs.",
+        whyNeeded: "Printing or posting database credentials inside Dockerfiles or public repositories is a severe security vulnerability. Secrets ensure confidential keys remain encrypted and isolated from unauthorized developers.",
+        command: "kubectl create secret generic db-secret --from-literal=DB_USER=postgres --from-literal=DB_PASS=SuperSecretPass123\nkubectl get secrets"
+      },
+      pvc: {
+        name: "PersistentVolumeClaim (PVC - Storage Request Ticket)",
+        subtitle: "The Pod's Storage Request Ticket & Voucher",
+        layer: "Application Storage Abstraction",
+        network: "Mounted locally into Pod: /var/lib/postgresql/data",
+        role: "A request for storage by a user/pod. Decouples developers from infrastructure storage mechanics. Developers specify required storage size (e.g. 50Gi) and access mode (ReadWriteOnce), without needing to know whether the disk is AWS EBS, Google Persistent Disk, Azure Managed Disk, or NFS.",
+        mechanics: "Kubernetes control plane matches the PVC to an available PersistentVolume (PV) with matching capacity and access mode, binding them 1-to-1. The Kubelet commands the CSI (Container Storage Interface) driver to attach and mount the volume to the pod.",
+        trafficFlow: "DB Pod writes transactions directly to `/var/lib/postgresql/data` ➔ I/O requests routed through PVC mount into the bound PV Virtual Disk.",
+        whyNeeded: "Since Pods are ephemeral, when a DB pod restarts or is rescheduled to another node, its ephemeral container filesystem is destroyed. PVC persists across pod deletions and automatically re-attaches to the newly created DB pod!",
+        command: "kubectl get pvc\nkubectl describe pvc db-data-pvc"
+      },
+      pv: {
+        name: "PersistentVolume (PV - Virtual Hard Disk)",
+        subtitle: "Cluster-Wide Persistent Storage Resource",
+        layer: "Infrastructure Storage Tier",
+        network: "CSI Driver (AWS EBS gp3 / NFS / Ceph / SAN)",
+        role: "A piece of storage in the cluster provisioned by an administrator or dynamically provisioned using StorageClasses. Acts like a virtual hard disk that can be attached to pods.",
+        mechanics: "PVs have a lifecycle independent of any individual pod that uses the PV. Backed by real network storage (AWS EBS, GCP PD, NFS, iSCSI). Has ReclaimPolicy: `Retain` (manual reclamation) or `Delete` (cloud disk deleted with PVC).",
+        trafficFlow: "Continuous block/file I/O storage write stream from the Worker Node OS via CSI driver to the physical/cloud storage system.",
+        whyNeeded: "CRITICAL KUBERNETES PRINCIPLE: Kubernetes does NOT handle data persistence itself — that is the user's/storage administrator's job to handle! Kubernetes only provides the volume mount orchestration API. User must manage disk provisioning, RAID, cloud disk durability, and snapshot backups.",
+        command: "kubectl get pv\nkubectl describe pv pv-ssd-50gb"
+      },
+      sidecar: {
+        name: "Sidecar Container (Fluentd Logger)",
+        subtitle: "Multi-Container Pod Helper Pattern",
+        layer: "Inside Pod 1 (Co-located Container)",
+        network: "Shares Pod IP: 10.244.1.2 • localhost:24224",
+        role: "Secondary container running inside the same Pod alongside the main Nginx container. Collects, filters, and ships Nginx access logs to central storage.",
+        mechanics: "Shares the Pod's network namespace (talks via localhost) and shares a mounted emptyDir volume to read logs written by the main container.",
+        trafficFlow: "Main Container writes logs to shared volume ➔ Sidecar reads volume ➔ Sidecar streams logs to external monitoring.",
+        whyNeeded: "Enables separation of concerns: main app developers focus on business logic; ops teams attach sidecars for logging, service mesh (Istio Envoy), or secrets (Vault).",
+        command: "kubectl describe pod pod-1 | grep -A 5 'Containers:'"
+      },
+      service: {
+        name: "Kubernetes Service",
+        subtitle: "Permanent Virtual IP & Internal Load Balancer",
+        layer: "Service Abstraction Layer",
+        network: "Permanent ClusterIP: 10.96.0.100 • NodePort: 30080",
+        role: "Solves the problem of ephemeral pods! Since pods can be created and destroyed anytime with changing IPs, Services provide a permanent stable IP and act as load balancers across pods.",
+        mechanics: "kube-proxy programs iptables / IPVS kernel rules on every worker node. When traffic hits 10.96.0.100:80, iptables translates Destination IP to one of the healthy active pod IPs randomly.",
+        trafficFlow: "Ingress / User ➔ Service IP:Port ➔ iptables DNAT ➔ Pod 1, Pod 2, or Pod 3.",
+        whyNeeded: "Without Services, external users and microservices would break whenever a single pod restarts with a new IP.",
+        command: "kubectl get svc\nkubectl get endpoints"
+      },
+      ingress: {
+        name: "Ingress Controller & DNS Gateway",
+        subtitle: "L7 Reverse Proxy & DNS Entrypoint for Services",
+        layer: "Cluster Edge Gateway",
+        network: "HTTP :80 / HTTPS :443 • DNS: app.example.com",
+        role: "Provides DNS and smart routing for services! Instead of exposing multiple awkward NodePorts (e.g. node_ip:30080), Ingress acts as a single reverse proxy with domain names.",
+        mechanics: "Runs an Ingress Controller (e.g. Nginx, Traefik). Reads Ingress manifests, terminates SSL/TLS, and routes requests based on Host (app.example.com) and Path (/api, /) to the correct Services.",
+        trafficFlow: "External User (browser) ➔ Ingress Controller (app.example.com) ➔ Kubernetes Service ➔ Backend Pods.",
+        whyNeeded: "Gives production-grade HTTP/HTTPS routing, single IP/DNS entrypoint, SSL termination, and rate limiting.",
+        command: "kubectl get ingress\nkubectl describe ingress app-ingress"
+      },
+      cni: {
+        name: "CNI Virtual Network Fabric",
+        subtitle: "Flat Cross-Node Overlay Mesh (No NAT)",
+        layer: "Cluster Virtual Network",
+        network: "Cluster Subnet: 10.244.0.0/16 (VXLAN UDP 8472)",
+        role: "Creates a single virtual network putting all worker nodes and pods in a flat network. Allows all pods to communicate directly with each other and external services without NAT.",
+        mechanics: "Plugins like Flannel, Calico, or Cilium create virtual ethernet pairs (veth) connecting each pod to a host bridge (cni0), and encapsulate cross-host packets into VXLAN (port 8472).",
+        trafficFlow: "Pod 1 (10.244.1.2) ➔ cni0 bridge ➔ VXLAN Encap ➔ Underlay wire (192.168.1.21:8472 ➔ 192.168.1.23:8472) ➔ VXLAN Decap ➔ Pod 3 (10.244.3.8).",
+        whyNeeded: "Satisfies the fundamental Kubernetes networking model: Every pod has a unique IP, and all pods can communicate without NAT.",
+        command: "ip link show cni0\nbridge link"
+      },
+      containerd: {
+        name: "containerd (Container Runtime Interface - CRI)",
+        subtitle: "High-Performance OCI Runtime Daemon & Container Manager",
+        layer: "Worker Nodes (Installed on all 3 Workers)",
+        network: "Unix Domain Socket: /run/containerd/containerd.sock (gRPC)",
+        role: "The underlying container engine responsible for pulling images, creating root filesystems, and executing containers. Kubernetes does NOT run containers directly; Kubelet commands containerd via the standardized CRI gRPC interface.",
+        mechanics: "Kubelet calls CRI gRPC over `/run/containerd/containerd.sock`. containerd manages the container lifecycle using `containerd-shim` (which ensures daemonless containers that survive runtime restarts) and delegates execution to `runc` to configure Linux cgroups and kernel namespaces. Dockershim was deprecated in v1.20 and removed in v1.24 in favor of direct containerd CRI.",
+        trafficFlow: "Kubelet ➔ gRPC (/run/containerd/containerd.sock) ➔ containerd ➔ containerd-shim ➔ runc ➔ launches pause container & user containers.",
+        whyNeeded: "Provides the muscle to execute isolated Linux processes. Direct CRI integration eliminates Docker daemon overhead, improves startup latency, and standardizes container execution across the CNCF ecosystem.",
+        command: "crictl pods\ncrictl ps\nsystemctl status containerd\nctr -n k8s.io containers list"
+      },
+      pod_sandbox: {
+        name: "Pod Abstraction & The Pause Container",
+        subtitle: "How Kubernetes Unifies Containers under Shared Namespaces",
+        layer: "Pod Abstraction Layer (All Worker Nodes)",
+        network: "Shared Linux Network (netns) & IPC Namespaces",
+        role: "The atomic building block in Kubernetes. Linux kernels have no native concept of a 'Pod'—only processes and namespaces. Kubernetes abstracts multiple containers into a single Pod using a dormant 'pause' container (registry.k8s.io/pause) that holds the network and IPC namespaces open.",
+        mechanics: "When Kubelet requests a Pod, containerd first spawns the pause container. CNI assigns the Pod IP (e.g. 10.244.1.2) to this container. When App (nginx) and Sidecar (fluentd) start, containerd joins them to the pause container's network namespace (`--net=container:pause_id`). Therefore, both containers share the exact same IP, network interfaces, and localhost (`127.0.0.1`).",
+        trafficFlow: "External Ingress/Service traffic hits Pod IP :80 ➔ received by Main Container. Sidecar communicates directly with Main Container via loopback (localhost:80 / localhost:24224) without traversing any network bridge.",
+        whyNeeded: "Enables helper sidecar patterns (logging, proxies, security vaults) to seamlessly co-exist with main apps, share storage volumes, and undergo atomic scheduling on the same worker node with fate-sharing.",
+        command: "crictl inspectp $(crictl pods -q | head -1)\nkubectl describe pod pod-1 | grep -E 'IP:|Containers:'"
+      },
+      coredns: {
+        name: "CoreDNS (Cluster DNS Server)",
+        subtitle: "Internal Name Resolution & Service Discovery Daemon",
+        layer: "Cluster Addon (kube-system)",
+        network: "UDP / TCP 53 • ClusterIP: 10.96.0.10",
+        role: "Provides internal name resolution and service discovery for all Pods in the cluster.",
+        mechanics: "Watches the Kubernetes API for new Services and Endpoints. Answers queries like `<service>.<namespace>.svc.cluster.local` with the virtual ClusterIP address.",
+        trafficFlow: "Client Pod sends DNS query to 10.96.0.10:53 ➔ CoreDNS resolves and returns ClusterIP ➔ Pod sends traffic to Service.",
+        whyNeeded: "Microservices cannot discover each other by DNS name. External internet domain lookups from inside pods fail.",
+        command: "kubectl get pods -n kube-system -l k8s-app=kube-dns\nkubectl logs -n kube-system -l k8s-app=kube-dns"
+      },
+      csi: {
+        name: "CSI (Container Storage Interface)",
+        subtitle: "Standardized Storage Plugin Architecture (Dynamic Provisioning)",
+        layer: "Storage Orchestration Layer",
+        network: "gRPC UNIX Domain Sockets",
+        role: "Standardized plugin interface allowing third-party storage vendors (AWS EBS, GCP PD, Ceph, NFS) to dynamically provision and attach Persistent Volumes to Pods.",
+        mechanics: "Kubelet and CSI controllers manage the volume lifecycle through three phases: Provision (create cloud disk), Attach (attach disk to worker VM), and Mount (format & mount filesystem into pod container path).",
+        trafficFlow: "API Server/Kubelet ➔ CSI Controller via gRPC ➔ Storage Provider API (e.g. AWS EBS CreateVolume/AttachVolume) ➔ Mounted into `/var/lib/kubelet/pods/<uid>/volumes/`.",
+        whyNeeded: "Stateful pods requiring PersistentVolumeClaims (PVCs) remain stuck in 'ContainerCreating' with volume attach/mount timeouts.",
+        command: "kubectl get csidrivers\nkubectl get pvc,pv -A"
+      },
+      cloudcontroller: {
+        name: "cloud-controller-manager",
+        subtitle: "Cloud Provider Integration Daemon (AWS, GCP, Azure)",
+        layer: "Control Plane (Cloud Integration)",
+        network: "TCP Port 10258",
+        role: "Embeds cloud-specific control logic, separating Kubernetes core code from cloud vendor APIs (AWS, GCP, Azure, OpenStack).",
+        mechanics: "Runs Node Controller (checks if a cloud VM was deleted), Route Controller (configures cloud VPC routing tables), and Service Controller (provisions cloud Load Balancers for Type=LoadBalancer services).",
+        trafficFlow: "cloud-controller-manager ➔ Cloud Provider API (AWS/GCP/Azure HTTPS endpoints) to provision cloud balancers and verify node instance health.",
+        whyNeeded: "Services of type LoadBalancer fail to provision external cloud IPs; deleted cloud nodes are not cleaned up.",
+        command: "kubectl get pods -n kube-system -l component=cloud-controller-manager"
+      },
+      kubeproxy: {
+        name: "kube-proxy",
+        subtitle: "Worker Node Network Proxy & Service Router",
+        layer: "Worker Node Network Proxy",
+        network: "TCP Port 10256 (Health) • Kernel iptables/IPVS",
+        role: "Maintains network rules on nodes to allow network communication to Pods from inside or outside of the cluster.",
+        mechanics: "Translates Service virtual ClusterIPs to actual pod IP addresses by programming Linux iptables or IPVS kernel routing tables, or Cilium eBPF maps.",
+        trafficFlow: "Traffic targeting Service ClusterIP is intercepted in the Linux kernel and rewritten via DNAT to an active Pod endpoint.",
+        whyNeeded: "Service abstraction breaks completely. Traffic to Service ClusterIPs fails to reach healthy backend pods.",
+        command: "iptables-save | grep KUBE-SERVICES\ncurl http://localhost:10256/healthz"
+      },
+      kubectl: {
+        name: "kubectl CLI Client",
+        subtitle: "Command Line Interface & Operator Control Tool",
+        layer: "External Management Client",
+        network: "Egress TCP Port 6443 (HTTPS)",
+        role: "The primary command-line interface for communicating with the cluster control plane.",
+        mechanics: "Reads credentials and cluster endpoint from `~/.kube/config`. Translates user commands into JSON/YAML HTTP REST requests sent to `kube-apiserver` with X.509 client certificates or OpenID Connect (OIDC) tokens.",
+        trafficFlow: "Operator workstation (kubectl) ➔ HTTPS TLS (Port 6443) ➔ kube-apiserver.",
+        whyNeeded: "Without kubectl, operators cannot interactively manage, deploy, debug, or inspect cluster objects.",
+        command: "kubectl cluster-info\nkubectl config view --minify"
+      }
+    };
+    componentDetails.pod_abstraction = componentDetails.pod_sandbox;
+
+    function showComponentDetails(key) {
+      const data = componentDetails[key];
+      const panel = document.getElementById("detail-card-body");
+      const titleHeading = document.getElementById("detail-title-heading");
+      if (!data || !panel) return;
+
+      if (titleHeading) titleHeading.innerText = `${data.name} — Detailed Breakdown`;
+
+      panel.innerHTML = `
+        <div class="flex items-center justify-between border-b border-slate-800 pb-3 flex-wrap gap-2">
+          <div>
+            <h3 class="text-base font-bold text-white font-mono flex items-center gap-2">
+              <i data-lucide="layers" class="w-4 h-4 text-sky-400"></i> ${data.name}
+            </h3>
+            <span class="text-xs text-sky-300 font-mono">${data.subtitle}</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-sky-950 text-sky-300 border border-sky-500/30">${data.layer}</span>
+            <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-purple-950 text-purple-300 border border-purple-500/30">${data.network}</span>
+          </div>
+        </div>
+
+        <div class="space-y-4 text-xs leading-relaxed mt-4">
+          <div>
+            <strong class="text-white font-mono block mb-1 flex items-center gap-1.5 text-sm">
+              <i data-lucide="check-circle" class="w-4 h-4 text-emerald-400"></i> Core Architectural Role:
+            </strong>
+            <p class="text-slate-300 bg-slate-900/60 p-3 rounded-xl border border-slate-800/80">${data.role}</p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="p-3.5 rounded-xl bg-slate-900 border border-slate-800 space-y-1.5">
+              <strong class="text-sky-300 font-mono block flex items-center gap-1.5">
+                <i data-lucide="cpu" class="w-3.5 h-3.5 text-sky-400"></i> How It Operates Under the Hood:
+              </strong>
+              <p class="text-slate-400 text-[11px] leading-relaxed">${data.mechanics}</p>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-slate-900 border border-slate-800 space-y-1.5">
+              <strong class="text-purple-300 font-mono block flex items-center gap-1.5">
+                <i data-lucide="activity" class="w-3.5 h-3.5 text-purple-400"></i> Live Traffic &amp; Communication Path:
+              </strong>
+              <p class="text-slate-400 text-[11px] leading-relaxed">${data.trafficFlow}</p>
+            </div>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-rose-950/30 border border-rose-500/20 text-rose-200 space-y-1">
+            <strong class="text-rose-300 font-mono block flex items-center gap-1.5">
+              <i data-lucide="alert-triangle" class="w-3.5 h-3.5 text-rose-400"></i> Why It's Critical &amp; Failure Impact:
+            </strong>
+            <p class="text-[11px] text-slate-300">${data.whyNeeded}</p>
+          </div>
+
+          <div class="pt-1">
+            <strong class="text-slate-400 font-mono text-[11px] block mb-1">Key Diagnostic Commands / Verification:</strong>
+            <pre class="bg-slate-900 p-3 rounded-xl border border-slate-800 font-mono text-[11px] text-emerald-300 overflow-x-auto">${data.command}</pre>
+          </div>
+        </div>
+      `;
+      lucide.createIcons();
+
+      // Smooth scroll into details panel
+      const container = document.getElementById("component-details-panel");
+      if (container) {
+        container.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    }
+
+    // ── Traffic Simulator Engine ────────────────────────────────
+    let trafficPlaying = true;
+    let trafficMode = 'all';
+    let currentSpeed = 1;
+    let packetCount = 128;
+    let probeFailed = false;
+    let ephemeralRecreated = false;
+    let dbPodRecreated = false;
+
+    function setTrafficMode(mode) {
+      trafficMode = mode;
+      const modes = ['all', 'ingress', 'heartbeat', 'pod2pod', 'config', 'storage', 'controlplane', 'cri'];
+      modes.forEach(m => {
+        const btn = document.getElementById(`btn-mode-${m}`);
+        if (btn) {
+          if (m === mode) {
+            btn.className = "px-3 py-1.5 rounded-xl text-xs font-mono font-bold border border-sky-500/50 bg-sky-950/60 text-sky-300 transition-all";
+          } else {
+            btn.className = "px-3 py-1.5 rounded-xl text-xs font-mono font-bold border border-slate-800 bg-slate-900 text-slate-300 hover:text-white transition-all";
+          }
+        }
+      });
+
+      const badge = document.getElementById("active-flow-badge");
+      if (badge) {
+        if (mode === 'all') badge.innerText = "Simultaneous Production Traffic";
+        if (mode === 'ingress') badge.innerText = "Ingress ➔ Service ➔ Ephemeral Pods (External Traffic)";
+        if (mode === 'heartbeat') badge.innerText = "Kubelet ➔ Master API Server (Node Leases)";
+        if (mode === 'pod2pod') badge.innerText = "Pod-to-Pod CNI Virtual Network (Frontend ➔ DB)";
+        if (mode === 'config') badge.innerText = "ConfigMap & Secret Injection (Control Plane ➔ Pods)";
+        if (mode === 'storage') badge.innerText = "PVC ➔ PV Virtual Disk Storage (Stateful DB Pod I/O)";
+        if (mode === 'controlplane') badge.innerText = "Control Plane Loop (API Server ➔ etcd ➔ Sched ➔ Ctrl)";
+        if (mode === 'cri') badge.innerText = "CRI gRPC ➔ containerd ➔ Pod Sandbox (Pause Container)";
+      }
+
+      updateSvgStreamVisibility(mode);
+      pushTrafficLog(getModeLog(mode));
+    }
+
+    function updateSvgStreamVisibility(mode) {
+      const pIngress = document.getElementById("svg-track-ingress-service");
+      const pSvcPods = document.getElementById("svg-track-service-pods");
+      const pktIngress = document.getElementById("svg-packet-ingress-svc");
+
+      const pHb1 = document.getElementById("svg-track-heartbeat-w1");
+      const pHb2 = document.getElementById("svg-track-heartbeat-w2");
+      const pHb3 = document.getElementById("svg-track-heartbeat-w3");
+      const pktHb1 = document.getElementById("svg-packet-hb-w1");
+      const pktHb2 = document.getElementById("svg-packet-hb-w2");
+      const pktHb3 = document.getElementById("svg-packet-hb-w3");
+
+      const pP2p = document.getElementById("svg-track-pod2pod");
+      const pktP2p = document.getElementById("svg-packet-p2p");
+
+      const pConfig = document.getElementById("svg-track-config-inject");
+      const pSecret = document.getElementById("svg-track-secret-inject");
+      const pktConfig = document.getElementById("svg-packet-config");
+      const pktSecret = document.getElementById("svg-packet-secret");
+
+      const pStorage = document.getElementById("svg-track-db-storage");
+      const pktStorage = document.getElementById("svg-packet-storage");
+
+      const pCtrl = document.getElementById("svg-track-apiserver-etcd");
+      const pktCtrl = document.getElementById("svg-packet-ctrl");
+
+      const pCri = document.getElementById("svg-track-cri");
+      const pktCri = document.getElementById("svg-packet-cri");
+
+      const allTracks = [pIngress, pSvcPods, pHb1, pHb2, pHb3, pP2p, pConfig, pSecret, pStorage, pCtrl, pCri];
+      const allPackets = [pktIngress, pktHb1, pktHb2, pktHb3, pktP2p, pktConfig, pktSecret, pktStorage, pktCtrl, pktCri];
+
+      if (mode === 'all') {
+        allTracks.forEach(t => { if (t) t.style.opacity = "1"; });
+        allPackets.forEach(p => { if (p) p.style.display = "block"; });
+      } else {
+        // Dim all first
+        allTracks.forEach(t => { if (t) t.style.opacity = "0.15"; });
+        allPackets.forEach(p => { if (p) p.style.display = "none"; });
+
+        if (mode === 'ingress') {
+          if (pIngress) pIngress.style.opacity = "1";
+          if (pSvcPods) pSvcPods.style.opacity = "1";
+          if (pktIngress) pktIngress.style.display = "block";
+        } else if (mode === 'heartbeat') {
+          if (pHb1) pHb1.style.opacity = "1";
+          if (pHb2) pHb2.style.opacity = "0.8";
+          if (pHb3) pHb3.style.opacity = "0.8";
+          if (pktHb1) pktHb1.style.display = "block";
+          if (pktHb2) pktHb2.style.display = "block";
+          if (pktHb3) pktHb3.style.display = "block";
+        } else if (mode === 'pod2pod') {
+          if (pP2p) pP2p.style.opacity = "1";
+          if (pktP2p) pktP2p.style.display = "block";
+        } else if (mode === 'config') {
+          if (pConfig) pConfig.style.opacity = "1";
+          if (pSecret) pSecret.style.opacity = "1";
+          if (pktConfig) pktConfig.style.display = "block";
+          if (pktSecret) pktSecret.style.display = "block";
+        } else if (mode === 'storage') {
+          if (pStorage) pStorage.style.opacity = "1";
+          if (pktStorage) pktStorage.style.display = "block";
+        } else if (mode === 'controlplane') {
+          if (pCtrl) pCtrl.style.opacity = "1";
+          if (pktCtrl) pktCtrl.style.display = "block";
+        } else if (mode === 'cri') {
+          if (pCri) pCri.style.opacity = "1";
+          if (pktCri) pktCri.style.display = "block";
+        }
+      }
+    }
+
+    function toggleTrafficPlay() {
+      trafficPlaying = !trafficPlaying;
+      const label = document.getElementById("label-play-pause");
+      const btn = document.getElementById("btn-traffic-play");
+      const svg = document.getElementById("k8s-circuit-svg");
+
+      if (trafficPlaying) {
+        label.innerText = "Pause Packets";
+        btn.className = "px-3 py-1.5 rounded-lg font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition-all flex items-center gap-1.5";
+        if (svg) svg.unpauseAnimations();
+      } else {
+        label.innerText = "Resume Packets";
+        btn.className = "px-3 py-1.5 rounded-lg font-bold bg-slate-800 hover:bg-slate-700 text-slate-300 transition-all flex items-center gap-1.5";
+        if (svg) svg.pauseAnimations();
+      }
+    }
+
+    function setSpeed(spd) {
+      currentSpeed = spd;
+      const spdBtns = [0.5, 1, 2];
+      spdBtns.forEach(s => {
+        const b = document.getElementById(`btn-spd-${s === 0.5 ? '05' : s}`);
+        if (b) {
+          if (s === spd) {
+            b.className = "px-2 py-0.5 rounded text-[10px] bg-sky-950 text-sky-300 border border-sky-500/40 font-bold";
+          } else {
+            b.className = "px-2 py-0.5 rounded text-[10px] text-slate-400 hover:text-white";
+          }
+        }
+      });
+
+      const anims = ['anim-ingress-svc', 'anim-hb-w1', 'anim-hb-w2', 'anim-hb-w3', 'anim-p2p', 'anim-config', 'anim-secret', 'anim-storage', 'anim-ctrl', 'anim-cri'];
+      anims.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+          const baseDur = id.includes('cri') ? 1.2 : (id.includes('ctrl') || id.includes('storage') ? 1.8 : (id.includes('hb') ? 2.6 : (id.includes('p2p') ? 3.2 : 3.0)));
+          el.setAttribute('dur', `${(baseDur / spd).toFixed(1)}s`);
+        }
+      });
+    }
+
+    // ── Ephemeral Pod Recreation Experiment (Core concept from content.md) ──
+    function recreateEphemeralPod() {
+      ephemeralRecreated = !ephemeralRecreated;
+      const podIpBadge = document.getElementById("svg-pod1-ip-badge");
+      const newIp = ephemeralRecreated ? "IP: 10.244.1.99" : "IP: 10.244.1.2";
+      if (podIpBadge) {
+        podIpBadge.textContent = newIp;
+        podIpBadge.classList.add("highlight-pulse");
+        setTimeout(() => podIpBadge.classList.remove("highlight-pulse"), 2500);
+      }
+
+      pushTrafficLog({
+        text: `[EPHEMERAL POD] Pod killed & recreated! Old IP 10.244.1.2 ➔ New IP ${ephemeralRecreated ? '10.244.1.99' : '10.244.1.2'}. Notice: Service IP (10.96.0.100) stayed unchanged and automatically routes to new IP!`,
+        color: "text-amber-400 font-bold"
+      });
+
+      // Update details panel to reflect ephemeral nature
+      showComponentDetails('service');
+    }
+
+    // ── DB Pod Restart & PV Persistence Experiment (Core concept from content.md) ──
+    function simulateDbPodRestart() {
+      dbPodRecreated = !dbPodRecreated;
+      const dbIpBadge = document.getElementById("svg-pod3-ip-badge");
+      const newIp = dbPodRecreated ? "IP: 10.244.3.77" : "IP: 10.244.3.8";
+      if (dbIpBadge) {
+        dbIpBadge.textContent = newIp;
+        dbIpBadge.classList.add("highlight-pulse");
+        setTimeout(() => dbIpBadge.classList.remove("highlight-pulse"), 2500);
+      }
+
+      pushTrafficLog({
+        text: `[PV PERSISTENCE] DB Pod 3 restarted (New Ephemeral IP: ${newIp}). Re-attached PVC 'db-data-pvc' ➔ PV 'pv-ssd-50gb'. Zero database records lost because Virtual Hard Disk lives outside the pod lifecycle!`,
+        color: "text-indigo-400 font-bold"
+      });
+
+      showComponentDetails('pvc');
+    }
+
+    function toggleProbeFailure() {
+      probeFailed = !probeFailed;
+      const label = document.getElementById("label-probe-failure");
+      const podBorder = document.getElementById("svg-pod1-border");
+      const alertTrack = document.getElementById("svg-track-alert");
+      const alertPacket = document.getElementById("svg-packet-alert");
+
+      if (probeFailed) {
+        label.innerText = "Restore Pod Health";
+        if (podBorder) podBorder.setAttribute("stroke", "#f43f5e");
+        if (alertTrack) alertTrack.style.display = "block";
+        if (alertPacket) alertPacket.style.display = "block";
+
+        pushTrafficLog({
+          text: "[PROBE 500 ERROR] Pod 1 failed readiness probe! Kubelet notified API Server; Service (10.96.0.100) stopped sending traffic to Pod 1, rerouting to Pod 2 & 3!",
+          color: "text-rose-400 font-bold"
+        });
+      } else {
+        label.innerText = "Simulate Probe Failure";
+        if (podBorder) podBorder.setAttribute("stroke", "#38bdf8");
+        if (alertTrack) alertTrack.style.display = "none";
+        if (alertPacket) alertPacket.style.display = "none";
+
+        pushTrafficLog({
+          text: "[PROBE RESTORED] Pod 1 container healthy (200 OK)! Service re-added Pod 1 to its active load-balanced endpoints.",
+          color: "text-emerald-300 font-bold"
+        });
+      }
+    }
+
+    function getModeLog(mode) {
+      if (mode === 'ingress') {
+        return { text: "[INGRESS ➔ SERVICE] User ➔ Ingress (app.example.com) ➔ Service (10.96.0.100:80) ➔ Pod 1, 2, or 3", color: "text-amber-400" };
+      }
+      if (mode === 'heartbeat') {
+        return { text: "[KUBELET LEASE] Kubelets (Workers 1, 2, 3) ➔ API Server:6443 (Periodic heartbeats & status sync)", color: "text-sky-400" };
+      }
+      if (mode === 'pod2pod') {
+        return { text: "[CNI OVERLAY] Frontend Pod 1 ➔ Database Pod 3 over CNI virtual mesh without NAT", color: "text-emerald-400" };
+      }
+      if (mode === 'config') {
+        return { text: "[CONFIG INJECTION] API Server injects app-config (DB_HOST=db-service) & db-secret (DB_PASS=******) into Frontend & DB Pods", color: "text-cyan-400 font-bold" };
+      }
+      if (mode === 'storage') {
+        return { text: "[STORAGE PERSISTENCE] DB Pod 3 writes ACID logs to PVC /var/lib/postgresql/data ➔ PV Virtual Hard Disk (pv-ssd-50gb)", color: "text-indigo-400 font-bold" };
+      }
+      if (mode === 'controlplane') {
+        return { text: "[CONTROL PLANE] API Server ➔ etcd commit ➔ Scheduler evaluates nodes ➔ Controller loop reconciles", color: "text-purple-400" };
+      }
+      if (mode === 'cri') {
+        return { text: "[CRI gRPC] Kubelet called /run/containerd/containerd.sock (RunPodSandbox) ➔ containerd spawned pause container (NetNS) & started containers with runc!", color: "text-indigo-400 font-bold" };
+      }
+      return { text: "[SIMULTANEOUS] Full cluster traffic active across Master, 3 Workers, ConfigMaps, and Persistent Storage.", color: "text-slate-300" };
+    }
+
+    function pushTrafficLog(item) {
+      const logEl = document.getElementById("traffic-stream-log");
+      if (!logEl) return;
+      packetCount++;
+      const counterEl = document.getElementById("packet-counter-badge");
+      if (counterEl) counterEl.innerText = `Packets routed: ${packetCount}`;
+
+      const row = document.createElement("div");
+      row.className = `flex items-center justify-between ${item.color || 'text-slate-300'} text-[11px]`;
+      row.innerHTML = `
+        <span>${item.text}</span>
+        <span class="text-slate-500">Just now</span>
+      `;
+      logEl.prepend(row);
+      if (logEl.children.length > 5) {
+        logEl.removeChild(logEl.lastChild);
+      }
+    }
+
+    // Background stream ticker
+    setInterval(() => {
+      if (!trafficPlaying) return;
+      if (trafficMode === 'all') {
+        const streamTypes = [
+          { text: "[INGRESS ROUTE] HTTP GET app.example.com/api ➔ Ingress ➔ Service: 10.96.0.100 ➔ Pod 2 (10.244.2.5)", color: "text-amber-400" },
+          { text: "[KUBELET mTLS] Kubelet (k8s-worker-02) ➔ API Server:6443 (Renew NodeLease: Ready=True)", color: "text-sky-400" },
+          { text: "[CNI VXLAN] Pod 1 (10.244.1.2) ➔ Pod 3 (10.244.3.8:6379 Redis Query) [UDP 8472 192.168.1.21 ➔ 192.168.1.23]", color: "text-emerald-400" },
+          { text: "[etcd COMMIT] kube-apiserver wrote cluster lease state update to etcd Raft log", color: "text-purple-400" }
+        ];
+        const chosen = streamTypes[Math.floor(Math.random() * streamTypes.length)];
+        pushTrafficLog(chosen);
+      } else {
+        pushTrafficLog(getModeLog(trafficMode));
+      }
+    }, 3800);
+
+    // ── Interactive Taints, Tolerations & Vicinity Simulator ──
+    function runTaintSimulation() {
+      const node1Select = document.getElementById("select-taint-node1");
+      const node2Select = document.getElementById("select-taint-node2");
+      const podSelect = document.getElementById("select-pod-toleration");
+      const logEl = document.getElementById("taint-simulation-log");
+      if (!logEl || !node1Select || !node2Select || !podSelect) return;
+
+      const node1Taint = node1Select.value;
+      const node2Taint = node2Select.value;
+      const podToleration = podSelect.value;
+
+      let n1Eligible = false;
+      let n2Eligible = false;
+      let reasonN1 = "";
+      let reasonN2 = "";
+
+      // Evaluate Node 1
+      if (node1Taint === "none") {
+        n1Eligible = true;
+        reasonN1 = "✓ Passed (No taints on node)";
+      } else if (node1Taint === "gpu") {
+        if (podToleration === "gpu") {
+          n1Eligible = true;
+          reasonN1 = "✓ Passed (Pod tolerates 'gpu=true:NoSchedule')";
+        } else {
+          n1Eligible = false;
+          reasonN1 = "✗ Rejected (Pod lacks toleration for 'gpu=true:NoSchedule')";
+        }
+      } else if (node1Taint === "vicinity-a") {
+        if (podToleration === "vicinity-a") {
+          n1Eligible = true;
+          reasonN1 = "✓ Passed (Pod tolerates Vicinity 'zone-a' taint)";
+        } else {
+          n1Eligible = false;
+          reasonN1 = "✗ Rejected (Pod lacks toleration for Vicinity 'zone-a')";
+        }
+      }
+
+      // Evaluate Node 2
+      if (node2Taint === "none") {
+        n2Eligible = true;
+        reasonN2 = "✓ Passed (No taints on node)";
+      } else if (node2Taint === "memory") {
+        if (podToleration === "memory") {
+          n2Eligible = true;
+          reasonN2 = "✓ Passed (Pod tolerates 'high-mem=true:NoSchedule')";
+        } else {
+          n2Eligible = false;
+          reasonN2 = "✗ Rejected (Pod lacks toleration for 'high-mem=true:NoSchedule')";
+        }
+      } else if (node2Taint === "vicinity-b") {
+        if (podToleration === "vicinity-b") {
+          n2Eligible = true;
+          reasonN2 = "✓ Passed (Pod tolerates Vicinity 'zone-b' taint)";
+        } else {
+          n2Eligible = false;
+          reasonN2 = "✗ Rejected (Pod lacks toleration for Vicinity 'zone-b')";
+        }
+      }
+
+      let decision = "";
+      let winnerNode = "";
+
+      if (n1Eligible && n2Eligible) {
+        decision = "Both Worker Nodes passed Filter phase! Scheduler Priority Scoring balances load and selects k8s-worker-01.";
+        winnerNode = "k8s-worker-01";
+      } else if (n1Eligible && !n2Eligible) {
+        decision = "Only k8s-worker-01 is eligible. Pod successfully scheduled on k8s-worker-01.";
+        winnerNode = "k8s-worker-01";
+      } else if (!n1Eligible && n2Eligible) {
+        decision = "Only k8s-worker-02 is eligible. Pod successfully scheduled on k8s-worker-02.";
+        winnerNode = "k8s-worker-02";
+      } else {
+        decision = "0/3 nodes available! (Master rejected by default control-plane taint; Worker 1 & 2 rejected by active taints). Pod remains in 'Pending' state!";
+        winnerNode = "NONE (Pending)";
+      }
+
+      logEl.innerHTML = `
+        <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+          <span class="text-purple-400 font-bold">kube-scheduler Filter Evaluation Result</span>
+          <span class="${winnerNode.includes('NONE') ? 'text-rose-400' : 'text-emerald-400'} font-bold">Decision: ${winnerNode}</span>
+        </div>
+        <div class="space-y-1 text-slate-300 pt-1 text-[11px]">
+          <div>• <strong>Master Node (k8s-master-01)</strong>: ✗ Rejected (Taint 'node-role.kubernetes.io/control-plane:NoSchedule' untolerated)</div>
+          <div>• <strong>Worker 1 (k8s-worker-01)</strong>: <span class="${n1Eligible ? 'text-emerald-300' : 'text-rose-400'} font-bold">${reasonN1}</span></div>
+          <div>• <strong>Worker 2 (k8s-worker-02)</strong>: <span class="${n2Eligible ? 'text-emerald-300' : 'text-rose-400'} font-bold">${reasonN2}</span></div>
+          <div class="mt-2 p-2 rounded bg-slate-950 border border-slate-800 text-slate-200">
+            <strong>Verdict:</strong> ${decision}
+          </div>
+        </div>
+      `;
+    }
+
+    // Initialization
+    document.addEventListener("DOMContentLoaded", () => {
+      lucide.createIcons();
+      showComponentDetails('apiserver');
+      runTaintSimulation();
+    });
+  </script>
+</body>
+
+</html>

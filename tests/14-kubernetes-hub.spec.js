@@ -4,7 +4,7 @@
  * Validates:
  *  - Page metadata and navigation links
  *  - Deployment Evolution interactive tab switcher
- *  - Architecture Component Inspector
+ *  - Architecture Lab Hub banner and direct navigation to Architecture Lab
  *  - Interactive Cluster Simulation Lab (Self-healing, HPA, Node failure, Reset)
  *  - Knowledge Quiz engine (answering, feedback, progress)
  */
@@ -63,27 +63,36 @@ test.describe('14 – Kubernetes Learning Hub', () => {
     await expect(contentBox).toContainText(/Declarative|Orchestration/i);
   });
 
-  test('Architecture Component Inspector updates details on selection', async ({ page }) => {
-    const inspector = page.locator('#component-inspector');
-    await expect(inspector).toBeVisible();
+  test('Architecture section displays streamlined Hub card linking to dedicated lab', async ({ page }) => {
+    const archSection = page.locator('#architecture');
+    await expect(archSection).toBeVisible();
+    await expect(archSection).toContainText(/Kubernetes Cluster Architecture/i);
+    await expect(archSection).toContainText(/1 Master • 3 Workers • CNI Mesh/i);
 
-    // Check etcd
-    await page.locator('#btn-comp-etcd').click();
-    await expect(inspector).toContainText('etcd');
-    await expect(inspector).toContainText(/2379|Key-Value/i);
+    // Top quick launcher link
+    const topLaunchBtn = page.locator('#btn-launch-arch-top');
+    await expect(topLaunchBtn).toBeVisible();
+    await expect(topLaunchBtn).toHaveAttribute('href', 'kubernetes_architecture.html');
 
-    // Check kubelet
-    await page.locator('#btn-comp-kubelet').click();
-    await expect(inspector).toContainText('kubelet');
-    await expect(inspector).toContainText(/10250|Node Agent/i);
+    // Main action button
+    const mainLaunchBtn = page.locator('#btn-launch-architecture');
+    await expect(mainLaunchBtn).toBeVisible();
+    await expect(mainLaunchBtn).toHaveAttribute('href', 'kubernetes_architecture.html');
 
-    // Check scheduler
-    await page.locator('#btn-comp-scheduler').click();
-    await expect(inspector).toContainText('kube-scheduler');
+    // Highlights grid
+    await expect(archSection).toContainText(/Control Plane \(Master\)/i);
+    await expect(archSection).toContainText(/Worker Nodes \(The Muscle\)/i);
+    await expect(archSection).toContainText(/Config & Storage Persistence/i);
+    await expect(archSection).toContainText(/Taints & Vicinity Simulator/i);
+  });
 
-    // Check kube-proxy
-    await page.locator('#btn-comp-proxy').click();
-    await expect(inspector).toContainText('kube-proxy');
+  test('Clicking Architecture Lab card navigates to dedicated architecture page', async ({ page }) => {
+    const mainLaunchBtn = page.locator('#btn-launch-architecture');
+    await expect(mainLaunchBtn).toBeVisible();
+    await mainLaunchBtn.click();
+
+    await expect(page).toHaveURL(/.*kubernetes_architecture\.html/);
+    await expect(page).toHaveTitle(/Kubernetes Architecture & Live Traffic Flow Simulator/i);
   });
 
   test('Interactive Cluster Simulator executes scenarios', async ({ page }) => {
@@ -136,5 +145,37 @@ test.describe('14 – Kubernetes Learning Hub', () => {
 
     // Now on Question 2
     await expect(page.locator('#quiz-curr-num')).toContainText('2');
+  });
+
+  test('Section 5 displays streamlined YAML Hub card linking to dedicated studio', async ({ page }) => {
+    const sec5 = page.locator('#core-abstractions');
+    await expect(sec5).toBeVisible();
+    await expect(sec5).toContainText(/Kubernetes YAML Architecture & Manifest Studio/i);
+    await expect(sec5).toContainText(/Declarative State Engine/i);
+
+    // Top quick launcher link
+    const topLaunchBtn = page.locator('#btn-launch-yaml-top');
+    await expect(topLaunchBtn).toBeVisible();
+    await expect(topLaunchBtn).toHaveAttribute('href', 'kubernetes_yaml.html');
+
+    // Main action button
+    const mainLaunchBtn = page.locator('#btn-launch-yaml');
+    await expect(mainLaunchBtn).toBeVisible();
+    await expect(mainLaunchBtn).toHaveAttribute('href', 'kubernetes_yaml.html');
+
+    // Highlights grid
+    await expect(sec5).toContainText(/Schema Anatomy/i);
+    await expect(sec5).toContainText(/labels & matchLabels/i);
+    await expect(sec5).toContainText(/StatefulSet Storage/i);
+    await expect(sec5).toContainText(/7 Sequential YAMLs/i);
+  });
+
+  test('Clicking YAML Hub card navigates to dedicated YAML page', async ({ page }) => {
+    const mainLaunchBtn = page.locator('#btn-launch-yaml');
+    await expect(mainLaunchBtn).toBeVisible();
+    await mainLaunchBtn.click();
+
+    await expect(page).toHaveURL(/.*kubernetes_yaml\.html/);
+    await expect(page).toHaveTitle(/Kubernetes Declarative YAML Architecture/i);
   });
 });
