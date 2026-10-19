@@ -337,4 +337,65 @@ test.describe('15 – Kubernetes Architecture & Traffic Simulator', () => {
     await page.locator('#btn-run-taint-sim').click();
     await expect(simLog).toContainText(/Tolerates Vicinity 'zone-a'/i);
   });
+
+  test('Option A: Traffic Isolation removes unselected paths and spotlights active components', async ({ page }) => {
+    await page.goto(ARCH_URL, { waitUntil: 'domcontentloaded' });
+
+    const ingressBtn = page.locator('#btn-mode-ingress');
+    const storageBtn = page.locator('#btn-mode-storage');
+    const allBtn = page.locator('#btn-mode-all');
+    const hopGuide = page.locator('#traffic-hop-guide');
+    const isoBadge = page.locator('#traffic-isolation-mode-badge');
+
+    // Initial State: All Active
+    await expect(hopGuide).toBeVisible();
+    await expect(isoBadge).toContainText(/All Systems Normal/i);
+
+    // 1. Select Ingress Stream
+    await ingressBtn.click();
+    await expect(isoBadge).toContainText(/Isolated: North-South Ingress Traffic/i);
+    await expect(page.locator('#traffic-hops-count')).toContainText('4 Sequential Hops');
+    await expect(page.locator('#traffic-hop-steps')).toContainText('External Client');
+    await expect(page.locator('#traffic-hop-steps')).toContainText('Ingress Gateway');
+    await expect(page.locator('#traffic-hop-steps')).toContainText('ClusterIP Service');
+
+    // Check Ingress tracks are visible, unselected tracks (e.g. heartbeat, pod2pod, storage) are hidden
+    await expect(page.locator('#svg-track-ingress-service')).toHaveCSS('display', 'inline');
+    await expect(page.locator('#svg-track-heartbeat-w1')).toHaveCSS('display', 'none');
+    await expect(page.locator('#svg-track-pod2pod')).toHaveCSS('display', 'none');
+    await expect(page.locator('#svg-track-db-storage')).toHaveCSS('display', 'none');
+
+    // Check packets: ingress packet visible, unselected packets hidden
+    await expect(page.locator('#svg-packet-ingress-svc')).toHaveCSS('display', 'block');
+    await expect(page.locator('#svg-packet-hb-w1')).toHaveCSS('display', 'none');
+    await expect(page.locator('#svg-packet-p2p')).toHaveCSS('display', 'none');
+
+    // Check Component Spotlighting: Ingress & Service spotlighted, PVC/PV dimmed
+    await expect(page.locator('#svg-node-ingress')).toHaveClass(/spotlight-active-purple/);
+    await expect(page.locator('#svg-node-pvc')).toHaveClass(/spotlight-dimmed/);
+    await expect(page.locator('#svg-node-pv')).toHaveClass(/spotlight-dimmed/);
+
+    // 2. Select Storage Stream
+    await storageBtn.click();
+    await expect(isoBadge).toContainText(/Isolated: Stateful Persistent I/i);
+    await expect(page.locator('#svg-track-db-storage')).toHaveCSS('display', 'inline');
+    await expect(page.locator('#svg-track-ingress-service')).toHaveCSS('display', 'none');
+    await expect(page.locator('#svg-packet-storage')).toHaveCSS('display', 'block');
+    await expect(page.locator('#svg-packet-ingress-svc')).toHaveCSS('display', 'none');
+
+    // Worker 3, PVC, and PV spotlighted with indigo glow; Master and Ingress dimmed
+    await expect(page.locator('#svg-node-pvc')).toHaveClass(/spotlight-active-indigo/);
+    await expect(page.locator('#svg-node-pv')).toHaveClass(/spotlight-active-indigo/);
+    await expect(page.locator('#svg-node-ingress')).toHaveClass(/spotlight-dimmed/);
+
+    // 3. Select All Active Traffic
+    await allBtn.click();
+    await expect(isoBadge).toContainText(/All Systems Normal/i);
+    await expect(page.locator('#svg-track-ingress-service')).toHaveCSS('display', 'inline');
+    await expect(page.locator('#svg-track-heartbeat-w1')).toHaveCSS('display', 'inline');
+    await expect(page.locator('#svg-track-pod2pod')).toHaveCSS('display', 'inline');
+    await expect(page.locator('#svg-track-db-storage')).toHaveCSS('display', 'inline');
+    await expect(page.locator('#svg-node-ingress')).not.toHaveClass(/spotlight-dimmed/);
+    await expect(page.locator('#svg-node-pvc')).not.toHaveClass(/spotlight-dimmed/);
+  });
 });

@@ -141,6 +141,62 @@
     .highlight-pulse {
       animation: pulse 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite;
     }
+
+    /* ── Option A: Traffic Isolation & Component Spotlight ── */
+    .svg-node-element {
+      transition: opacity 0.4s cubic-bezier(0.4, 0, 0.2, 1), filter 0.4s ease;
+    }
+
+    .svg-node-element.spotlight-dimmed {
+      opacity: 0.18 !important;
+      filter: grayscale(60%) contrast(75%) !important;
+    }
+
+    .svg-node-element.spotlight-active {
+      opacity: 1 !important;
+      filter: drop-shadow(0 0 10px rgba(56, 189, 248, 0.6)) brightness(1.1) !important;
+    }
+
+    .svg-node-element.spotlight-active-purple {
+      opacity: 1 !important;
+      filter: drop-shadow(0 0 14px rgba(192, 132, 252, 0.7)) brightness(1.1) !important;
+    }
+
+    .svg-node-element.spotlight-active-green {
+      opacity: 1 !important;
+      filter: drop-shadow(0 0 14px rgba(52, 211, 153, 0.7)) brightness(1.1) !important;
+    }
+
+    .svg-node-element.spotlight-active-blue {
+      opacity: 1 !important;
+      filter: drop-shadow(0 0 14px rgba(56, 189, 248, 0.7)) brightness(1.1) !important;
+    }
+
+    .svg-node-element.spotlight-active-amber {
+      opacity: 1 !important;
+      filter: drop-shadow(0 0 14px rgba(251, 191, 36, 0.7)) brightness(1.1) !important;
+    }
+
+    .svg-node-element.spotlight-active-cyan {
+      opacity: 1 !important;
+      filter: drop-shadow(0 0 14px rgba(103, 232, 249, 0.7)) brightness(1.1) !important;
+    }
+
+    .svg-node-element.spotlight-active-indigo {
+      opacity: 1 !important;
+      filter: drop-shadow(0 0 14px rgba(129, 140, 248, 0.7)) brightness(1.1) !important;
+    }
+
+    .svg-track-hidden {
+      display: none !important;
+      opacity: 0 !important;
+      pointer-events: none;
+    }
+
+    .svg-track-active {
+      display: inline !important;
+      opacity: 1 !important;
+    }
   </style>
 </head>
 
@@ -366,6 +422,28 @@
           </div>
         </div>
 
+        <!-- Traffic Isolation Spotlight & Hop Guide Bar (Option A) -->
+        <div id="traffic-hop-guide" class="p-3.5 sm:p-4 rounded-2xl bg-slate-950/95 border border-sky-500/30 shadow-xl transition-all duration-300 space-y-2.5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800/80 pb-2">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" id="spotlight-indicator-dot"></span>
+              <span class="text-xs font-mono font-bold text-slate-300">Traffic Isolation Spotlight:</span>
+              <span id="traffic-isolation-mode-badge" class="px-2.5 py-0.5 rounded-md text-[11px] font-mono font-bold bg-sky-950 text-sky-300 border border-sky-500/40">
+                All Systems Normal
+              </span>
+            </div>
+            <div class="text-[11px] font-mono text-slate-400 flex items-center gap-2">
+              <span class="text-emerald-400 font-bold" id="traffic-hops-count">All Tracks Active</span>
+              <span class="text-slate-600">•</span>
+              <span class="text-slate-400 text-[10.5px]" id="traffic-isolation-tip">Only active flow components &amp; packets highlighted</span>
+            </div>
+          </div>
+          <!-- Dynamic Step Breadcrumbs -->
+          <div id="traffic-hop-steps" class="flex flex-wrap items-center gap-2 text-xs font-mono">
+            <!-- Populated dynamically via updateSvgStreamVisibility() -->
+          </div>
+        </div>
+
         <!-- Telemetry Log Ticker -->
         <div class="p-3.5 rounded-2xl bg-slate-950 border border-slate-800/80 font-mono text-[11px] space-y-1.5">
           <div class="flex items-center justify-between text-slate-400 border-b border-slate-900 pb-1.5">
@@ -482,7 +560,7 @@
               <!-- ── TIER 1: EXTERNAL USERS, INGRESS & SERVICE ── -->
 
               <!-- Ingress Gateway -->
-              <g id="svg-node-ingress" class="svg-node-hover" onclick="showComponentDetails('ingress')">
+              <g id="svg-node-ingress" class="svg-node-hover svg-node-element" onclick="showComponentDetails('ingress')">
                 <rect x="25" y="20" width="220" height="74" rx="10" fill="#1e1b4b" stroke="#818cf8" stroke-width="1.5" />
                 <text x="38" y="40" fill="#c7d2fe" font-size="12" font-weight="bold">INGRESS CONTROLLER</text>
                 <text x="38" y="55" fill="#a5b4fc" font-size="9">Provides DNS &amp; Host Routing</text>
@@ -491,7 +569,7 @@
               </g>
 
               <!-- Kubernetes Service (Permanent Virtual IP & Load Balancer) -->
-              <g id="svg-node-service" class="svg-node-hover" onclick="showComponentDetails('service')">
+              <g id="svg-node-service" class="svg-node-hover svg-node-element" onclick="showComponentDetails('service')">
                 <rect x="25" y="102" width="220" height="74" rx="10" fill="#2e1065" stroke="#a855f7" stroke-width="2" />
                 <text x="38" y="122" fill="#f3e8ff" font-size="12" font-weight="bold">KUBERNETES SERVICE</text>
                 <text x="38" y="137" fill="#d8b4fe" font-size="9">Stable, Permanent Virtual IP</text>
@@ -501,7 +579,7 @@
               </g>
 
               <!-- ── TIER 2: MASTER NODE (THE BRAIN) ── -->
-              <g id="svg-node-master" class="svg-node-hover" onclick="showComponentDetails('master')">
+              <g id="svg-node-master" class="svg-node-hover svg-node-element" onclick="showComponentDetails('master')">
                 <rect x="265" y="20" width="810" height="156" rx="14" fill="#090d16" stroke="#326ce5" stroke-width="2" />
                 <text x="285" y="42" fill="#60a5fa" font-size="13" font-weight="bold">MASTER NODE: k8s-master-01 (192.168.1.10) [Control Plane - The Brain]</text>
                 <text x="910" y="42" fill="#94a3b8" font-size="9">Role: Control Plane</text>
@@ -553,7 +631,7 @@
 
               <!-- ── TIER 3: DECOUPLED CONFIGURATION & CREDENTIALS DOCK (CONFIGMAP & SECRET) ── -->
               <!-- ConfigMap: External non-sensitive configs like DB URL, Port -->
-              <g id="svg-node-configmap" class="svg-node-hover" onclick="showComponentDetails('configmap')">
+              <g id="svg-node-configmap" class="svg-node-hover svg-node-element" onclick="showComponentDetails('configmap')">
                 <rect x="25" y="185" width="515" height="52" rx="8" fill="#082f49" stroke="#0284c7" stroke-width="1.5" />
                 <text x="40" y="204" fill="#38bdf8" font-size="11" font-weight="bold">CONFIGMAP: app-config</text>
                 <text x="210" y="204" fill="#7dd3fc" font-size="9">[Plaintext External Config • Managed in etcd]</text>
@@ -561,7 +639,7 @@
               </g>
 
               <!-- Secret: Sensitive confidential credentials like DB user, password -->
-              <g id="svg-node-secret" class="svg-node-hover" onclick="showComponentDetails('secret')">
+              <g id="svg-node-secret" class="svg-node-hover svg-node-element" onclick="showComponentDetails('secret')">
                 <rect x="560" y="185" width="515" height="52" rx="8" fill="#3f1323" stroke="#f43f5e" stroke-width="1.5" />
                 <text x="575" y="204" fill="#fb7185" font-size="11" font-weight="bold">SECRET: db-secret</text>
                 <text x="725" y="204" fill="#fda4af" font-size="9">[Confidential Credentials • Base64 / KMS Encrypted]</text>
@@ -569,13 +647,15 @@
               </g>
 
               <!-- Underlay Host Network Bus (192.168.1.0/24) -->
-              <rect x="25" y="246" width="1050" height="20" rx="4" fill="#0f172a" stroke="#334155" />
-              <text x="40" y="260" fill="#38bdf8" font-size="9.5" font-weight="bold">Underlay Host Network (192.168.1.0/24) • Each node has its own host IP and communicates over this physical network</text>
+              <g id="svg-underlay-network" class="svg-node-element">
+                <rect x="25" y="246" width="1050" height="20" rx="4" fill="#0f172a" stroke="#334155" />
+                <text x="40" y="260" fill="#38bdf8" font-size="9.5" font-weight="bold">Underlay Host Network (192.168.1.0/24) • Each node has its own host IP and communicates over this physical network</text>
+              </g>
 
               <!-- ── TIER 4: 3 WORKER NODES ── -->
 
               <!-- ── WORKER NODE 1 (FRONTEND WEB WORKLOAD) ── -->
-              <g id="svg-node-worker1" class="svg-node-hover" onclick="showComponentDetails('worker1')">
+              <g id="svg-node-worker1" class="svg-node-hover svg-node-element" onclick="showComponentDetails('worker1')">
                 <rect x="25" y="275" width="335" height="268" rx="12" fill="#090d16" stroke="#10b981" stroke-width="1.5" />
                 <text x="40" y="296" fill="#34d399" font-size="12" font-weight="bold">WORKER NODE 01: k8s-worker-01</text>
                 <text x="40" y="311" fill="#94a3b8" font-size="9">Internal Node IP: <tspan fill="#34d399" font-weight="bold">192.168.1.21</tspan></text>
@@ -635,7 +715,7 @@
               </g>
 
               <!-- ── WORKER NODE 2 (BACKEND API WORKLOAD) ── -->
-              <g id="svg-node-worker2" class="svg-node-hover" onclick="showComponentDetails('worker2')">
+              <g id="svg-node-worker2" class="svg-node-hover svg-node-element" onclick="showComponentDetails('worker2')">
                 <rect x="380" y="275" width="335" height="268" rx="12" fill="#090d16" stroke="#8b5cf6" stroke-width="1.5" />
                 <text x="395" y="296" fill="#a78bfa" font-size="12" font-weight="bold">WORKER NODE 02: k8s-worker-02</text>
                 <text x="395" y="311" fill="#94a3b8" font-size="9">Internal Node IP: <tspan fill="#a78bfa" font-weight="bold">192.168.1.22</tspan></text>
@@ -682,7 +762,7 @@
               </g>
 
               <!-- ── WORKER NODE 3 (STATEFUL DATABASE WORKLOAD WITH PVC) ── -->
-              <g id="svg-node-worker3" class="svg-node-hover" onclick="showComponentDetails('worker3')">
+              <g id="svg-node-worker3" class="svg-node-hover svg-node-element" onclick="showComponentDetails('worker3')">
                 <rect x="735" y="275" width="340" height="268" rx="12" fill="#090d16" stroke="#ec4899" stroke-width="1.5" />
                 <text x="750" y="296" fill="#f472b6" font-size="12" font-weight="bold">WORKER NODE 03: k8s-worker-03</text>
                 <text x="750" y="311" fill="#94a3b8" font-size="9">Internal Node IP: <tspan fill="#f472b6" font-weight="bold">192.168.1.23</tspan></text>
@@ -730,7 +810,7 @@
 
               <!-- ── TIER 5: CNI VIRTUAL NETWORK & PERSISTENT VOLUME CLAIM (PVC) ── -->
               <!-- CNI Overlay Fabric (Left and Center) -->
-              <g id="svg-node-cni" class="svg-node-hover" onclick="showComponentDetails('cni')">
+              <g id="svg-node-cni" class="svg-node-hover svg-node-element" onclick="showComponentDetails('cni')">
                 <rect x="25" y="555" width="690" height="85" rx="12" fill="#042f2e" stroke="#10b981" stroke-width="1.8" />
                 <text x="40" y="578" fill="#34d399" font-size="12" font-weight="bold">CNI VIRTUAL NETWORK FABRIC (Subnet: 10.244.0.0/16)</text>
                 <text x="40" y="595" fill="#99f6e4" font-size="9">Puts all 3 Worker Nodes &amp; Pods in a flat virtual mesh • Direct Pod-to-Pod communication without NAT</text>
@@ -739,7 +819,7 @@
               </g>
 
               <!-- PVC (PersistentVolumeClaim) - Storage Request Ticket on Right -->
-              <g id="svg-node-pvc" class="svg-node-hover" onclick="showComponentDetails('pvc')">
+              <g id="svg-node-pvc" class="svg-node-hover svg-node-element" onclick="showComponentDetails('pvc')">
                 <rect x="735" y="555" width="340" height="85" rx="12" fill="#2e1065" stroke="#c084fc" stroke-width="1.8" />
                 <text x="750" y="578" fill="#e9d5ff" font-size="12" font-weight="bold">PVC: db-data-pvc (Storage Ticket)</text>
                 <text x="750" y="595" fill="#d8b4fe" font-size="9">Claim: 50Gi • Access: ReadWriteOnce (RWO)</text>
@@ -749,7 +829,7 @@
 
               <!-- ── TIER 6: STORAGE INFRASTRUCTURE & PERSISTENT VOLUME (PV) ── -->
               <!-- Architecture Rule Callout (Left and Center) -->
-              <g onclick="showComponentDetails('pv')" class="svg-node-hover">
+              <g id="svg-node-pv-callout" onclick="showComponentDetails('pv')" class="svg-node-hover svg-node-element">
                 <rect x="25" y="652" width="690" height="92" rx="12" fill="#022c22" stroke="#10b981" stroke-width="1.5" />
                 <text x="40" y="675" fill="#34d399" font-size="11.5" font-weight="bold">DATA PERSISTENCE &amp; POD LIFECYCLE DECOUPLING</text>
                 <text x="40" y="693" fill="#a7f3d0" font-size="9">• When DB Pod restarts, ephemeral container filesystem is wiped, but PVC reattaches to PV disk!</text>
@@ -759,7 +839,7 @@
               </g>
 
               <!-- PersistentVolume (PV) - Virtual Hard Disk on Right -->
-              <g id="svg-node-pv" class="svg-node-hover" onclick="showComponentDetails('pv')">
+              <g id="svg-node-pv" class="svg-node-hover svg-node-element" onclick="showComponentDetails('pv')">
                 <rect x="735" y="652" width="340" height="92" rx="12" fill="#1e1b4b" stroke="#818cf8" stroke-width="2" />
                 <text x="750" y="675" fill="#c7d2fe" font-size="12" font-weight="bold">PERSISTENT VOLUME: pv-ssd-50gb</text>
                 <text x="750" y="693" fill="#a5b4fc" font-size="9">Virtual Hard Disk (AWS EBS / NVMe SSD / NFS)</text>
@@ -2254,14 +2334,259 @@ spec:
     let ephemeralRecreated = false;
     let dbPodRecreated = false;
 
+    const ALL_TRACK_IDS = [
+      "svg-track-ingress-service",
+      "svg-track-service-pods",
+      "svg-track-service-pod2",
+      "svg-track-service-pod3",
+      "svg-track-heartbeat-w1",
+      "svg-track-heartbeat-w2",
+      "svg-track-heartbeat-w3",
+      "svg-track-pod2pod",
+      "svg-track-config-inject",
+      "svg-track-secret-inject",
+      "svg-track-db-storage",
+      "svg-track-apiserver-etcd",
+      "svg-track-apiserver-sched",
+      "svg-track-sched-ctrl",
+      "svg-track-cri",
+      "svg-track-alert"
+    ];
+
+    const ALL_PACKET_IDS = [
+      "svg-packet-ingress-svc",
+      "svg-packet-hb-w1",
+      "svg-packet-hb-w2",
+      "svg-packet-hb-w3",
+      "svg-packet-p2p",
+      "svg-packet-config",
+      "svg-packet-secret",
+      "svg-packet-storage",
+      "svg-packet-ctrl",
+      "svg-packet-cri",
+      "svg-packet-alert"
+    ];
+
+    const ALL_COMPONENT_IDS = [
+      "svg-node-ingress",
+      "svg-node-service",
+      "svg-node-master",
+      "svg-node-configmap",
+      "svg-node-secret",
+      "svg-underlay-network",
+      "svg-node-worker1",
+      "svg-node-worker2",
+      "svg-node-worker3",
+      "svg-node-cni",
+      "svg-node-pvc",
+      "svg-node-pv",
+      "svg-node-pv-callout"
+    ];
+
+    const TRAFFIC_CONFIGS = {
+      all: {
+        badgeText: "Simultaneous Production Traffic",
+        isolationBadge: "All Systems Normal",
+        hopsCount: "All 7 Streams Concurrently Active",
+        tip: "Simultaneous background production traffic across all cluster tiers",
+        glowColor: "sky",
+        buttonStyle: "border-sky-500/70 bg-sky-950/70 text-sky-300 shadow-lg shadow-sky-500/20",
+        tracks: [
+          "svg-track-ingress-service", "svg-track-service-pods", "svg-track-service-pod2", "svg-track-service-pod3",
+          "svg-track-heartbeat-w1", "svg-track-heartbeat-w2", "svg-track-heartbeat-w3",
+          "svg-track-pod2pod", "svg-track-config-inject", "svg-track-secret-inject",
+          "svg-track-db-storage", "svg-track-apiserver-etcd", "svg-track-apiserver-sched",
+          "svg-track-sched-ctrl", "svg-track-cri"
+        ],
+        packets: [
+          "svg-packet-ingress-svc", "svg-packet-hb-w1", "svg-packet-hb-w2", "svg-packet-hb-w3",
+          "svg-packet-p2p", "svg-packet-config", "svg-packet-secret", "svg-packet-storage",
+          "svg-packet-ctrl", "svg-packet-cri"
+        ],
+        activeComponents: [
+          "svg-node-ingress", "svg-node-service", "svg-node-master",
+          "svg-node-configmap", "svg-node-secret", "svg-underlay-network",
+          "svg-node-worker1", "svg-node-worker2", "svg-node-worker3",
+          "svg-node-cni", "svg-node-pvc", "svg-node-pv", "svg-node-pv-callout"
+        ],
+        steps: [
+          { num: 1, title: "External Traffic", desc: "User ➔ Ingress ➔ Service ➔ Pods" },
+          { num: 2, title: "Heartbeats", desc: "Kubelets ➔ API Server (Leases every 10s)" },
+          { num: 3, title: "Pod-to-Pod CNI", desc: "Frontend Pod 1 ⇄ DB Pod 3 (VXLAN)" },
+          { num: 4, title: "Storage & Config", desc: "PVC ➔ PV disk & ConfigMap injection" }
+        ]
+      },
+      ingress: {
+        badgeText: "Ingress ➔ Service ➔ Ephemeral Pods (External Traffic)",
+        isolationBadge: "Isolated: North-South Ingress Traffic",
+        hopsCount: "4 Sequential Hops",
+        tip: "Tracing external client HTTP/HTTPS requests to load-balanced backend Pods",
+        glowColor: "purple",
+        buttonStyle: "border-purple-500/70 bg-purple-950/70 text-purple-300 shadow-lg shadow-purple-500/20",
+        tracks: [
+          "svg-track-ingress-service", "svg-track-service-pods", "svg-track-service-pod2", "svg-track-service-pod3"
+        ],
+        packets: [
+          "svg-packet-ingress-svc"
+        ],
+        activeComponents: [
+          "svg-node-ingress", "svg-node-service", "svg-node-worker1", "svg-node-worker2", "svg-node-worker3"
+        ],
+        steps: [
+          { num: 1, title: "External Client", desc: "HTTP GET https://app.example.com (Port 443)" },
+          { num: 2, title: "Ingress Gateway", desc: "Terminates TLS, matches Host/Path rules" },
+          { num: 3, title: "ClusterIP Service", desc: "kube-proxy/IPVS (10.96.0.100:80) load balancer" },
+          { num: 4, title: "Worker Pods", desc: "Distributed to Pod 1, Pod 2, or Pod 3 endpoints" }
+        ]
+      },
+      heartbeat: {
+        badgeText: "Kubelet ➔ Master API Server (Node Leases)",
+        isolationBadge: "Isolated: Node Health & Leases",
+        hopsCount: "3 Worker Heartbeats",
+        tip: "Tracing Worker Node Kubelet agents reporting health to Control Plane API Server",
+        glowColor: "blue",
+        buttonStyle: "border-sky-500/70 bg-sky-950/70 text-sky-300 shadow-lg shadow-sky-500/20",
+        tracks: [
+          "svg-track-heartbeat-w1", "svg-track-heartbeat-w2", "svg-track-heartbeat-w3"
+        ],
+        packets: [
+          "svg-packet-hb-w1", "svg-packet-hb-w2", "svg-packet-hb-w3"
+        ],
+        activeComponents: [
+          "svg-node-master", "svg-node-worker1", "svg-node-worker2", "svg-node-worker3"
+        ],
+        steps: [
+          { num: 1, title: "Worker Node 1, 2, 3", desc: "Kubelet checks local container health & capacity" },
+          { num: 2, title: "mTLS Node Lease", desc: "POST /apis/coordination.k8s.io/v1/namespaces/kube-node-lease" },
+          { num: 3, title: "Master API Server", desc: "Validates heartbeat lease (every 10s) and writes to etcd" }
+        ]
+      },
+      pod2pod: {
+        badgeText: "Pod-to-Pod CNI Virtual Network (Frontend ➔ DB)",
+        isolationBadge: "Isolated: East-West Overlay Traffic",
+        hopsCount: "4 Network Encapsulation Steps",
+        tip: "Tracing flat virtual packet transmission between Pods on different physical hosts",
+        glowColor: "green",
+        buttonStyle: "border-emerald-500/70 bg-emerald-950/70 text-emerald-300 shadow-lg shadow-emerald-500/20",
+        tracks: [
+          "svg-track-pod2pod"
+        ],
+        packets: [
+          "svg-packet-p2p"
+        ],
+        activeComponents: [
+          "svg-node-worker1", "svg-node-cni", "svg-node-worker3"
+        ],
+        steps: [
+          { num: 1, title: "Frontend Pod 1 (10.244.1.2)", desc: "Web app sends SQL query to db-service (5432)" },
+          { num: 2, title: "veth Pair & Bridge", desc: "Leaves Pod network namespace into Worker 1 host bridge" },
+          { num: 3, title: "CNI VXLAN Overlay", desc: "Encapsulates in UDP Port 8472 across 192.168.1.21 ➔ 192.168.1.23" },
+          { num: 4, title: "Backend DB Pod 3 (10.244.3.8)", desc: "Worker 3 decapsulates and delivers directly without NAT" }
+        ]
+      },
+      config: {
+        badgeText: "ConfigMap & Secret Injection (Control Plane ➔ Pods)",
+        isolationBadge: "Isolated: Decoupled Config & Secret Delivery",
+        hopsCount: "3 Injection Stages",
+        tip: "Tracing externalized configuration and encrypted credentials into container filesystems",
+        glowColor: "cyan",
+        buttonStyle: "border-cyan-500/70 bg-cyan-950/70 text-cyan-300 shadow-lg shadow-cyan-500/20",
+        tracks: [
+          "svg-track-config-inject", "svg-track-secret-inject"
+        ],
+        packets: [
+          "svg-packet-config", "svg-packet-secret"
+        ],
+        activeComponents: [
+          "svg-node-master", "svg-node-configmap", "svg-node-secret", "svg-node-worker1", "svg-node-worker3"
+        ],
+        steps: [
+          { num: 1, title: "Config & Secret Manifests", desc: "app-config (DB_HOST, DB_PORT) & db-secret (DB_PASS)" },
+          { num: 2, title: "etcd Persistence", desc: "Managed centrally by Control Plane without image rebuilding" },
+          { num: 3, title: "Pod Injection", desc: "Mounted as env variables & tmpfs volumes into Pod 1 & Pod 3" }
+        ]
+      },
+      storage: {
+        badgeText: "PVC ➔ PV Virtual Disk Storage (Stateful DB Pod I/O)",
+        isolationBadge: "Isolated: Stateful Persistent I/O Path",
+        hopsCount: "4 Storage Lifecycle Stages",
+        tip: "Tracing database block I/O independent of ephemeral container lifecycles",
+        glowColor: "indigo",
+        buttonStyle: "border-indigo-500/70 bg-indigo-950/70 text-indigo-300 shadow-lg shadow-indigo-500/20",
+        tracks: [
+          "svg-track-db-storage"
+        ],
+        packets: [
+          "svg-packet-storage"
+        ],
+        activeComponents: [
+          "svg-node-worker3", "svg-node-pvc", "svg-node-pv", "svg-node-pv-callout"
+        ],
+        steps: [
+          { num: 1, title: "PostgreSQL Container", desc: "Writes transaction logs to /var/lib/postgresql/data" },
+          { num: 2, title: "PVC: db-data-pvc", desc: "50Gi Storage Claim ticket matches StorageClass" },
+          { num: 3, title: "CSI Storage Driver", desc: "Kernel translation mounts external virtual disk to Worker 3" },
+          { num: 4, title: "PV: pv-ssd-50gb", desc: "Independent disk survives Pod crashes and re-binds safely" }
+        ]
+      },
+      controlplane: {
+        badgeText: "Control Plane Loop (API Server ➔ etcd ➔ Sched ➔ Ctrl)",
+        isolationBadge: "Isolated: Control Plane Reconcile Loop",
+        hopsCount: "4 Internal Master Sync Steps",
+        tip: "Tracing internal Master Node scheduling and autonomous reconciliation loops",
+        glowColor: "amber",
+        buttonStyle: "border-amber-500/70 bg-amber-950/70 text-amber-300 shadow-lg shadow-amber-500/20",
+        tracks: [
+          "svg-track-apiserver-etcd", "svg-track-apiserver-sched", "svg-track-sched-ctrl"
+        ],
+        packets: [
+          "svg-packet-ctrl"
+        ],
+        activeComponents: [
+          "svg-node-master"
+        ],
+        steps: [
+          { num: 1, title: "API Server (Port 6443)", desc: "Receives user commands, enforces RBAC & Schema validation" },
+          { num: 2, title: "etcd Store (Port 2379)", desc: "Commits authoritative desired state via Raft consensus" },
+          { num: 3, title: "Kube-Scheduler (Port 10259)", desc: "Filters and scores candidate Worker Nodes (Taints/RAM)" },
+          { num: 4, title: "Controller Manager (Port 10257)", desc: "Runs continuous loops to drive Actual State ➔ Desired State" }
+        ]
+      },
+      cri: {
+        badgeText: "CRI gRPC ➔ containerd ➔ Pod Sandbox (Pause Container)",
+        isolationBadge: "Isolated: Container Runtime Interface (CRI)",
+        hopsCount: "4 Low-level Runtime Steps",
+        tip: "Tracing Kubelet commanding containerd to build the Pod sandbox and network namespace",
+        glowColor: "blue",
+        buttonStyle: "border-indigo-500/70 bg-indigo-950/70 text-indigo-300 shadow-lg shadow-indigo-500/20",
+        tracks: [
+          "svg-track-cri"
+        ],
+        packets: [
+          "svg-packet-cri"
+        ],
+        activeComponents: [
+          "svg-node-worker1"
+        ],
+        steps: [
+          { num: 1, title: "Kubelet Agent", desc: "Receives PodSpec from Master and prepares container sandbox" },
+          { num: 2, title: "gRPC over Unix Socket", desc: "Calls /run/containerd/containerd.sock via standard CRI" },
+          { num: 3, title: "containerd & runc", desc: "Spawns pause container to hold IPC & Network namespace" },
+          { num: 4, title: "App Containers Join", desc: "Main (nginx) & sidecar (fluentd) attach to shared localhost" }
+        ]
+      }
+    };
+
     function setTrafficMode(mode) {
       trafficMode = mode;
+      const cfg = TRAFFIC_CONFIGS[mode] || TRAFFIC_CONFIGS.all;
       const modes = ['all', 'ingress', 'heartbeat', 'pod2pod', 'config', 'storage', 'controlplane', 'cri'];
+
       modes.forEach(m => {
         const btn = document.getElementById(`btn-mode-${m}`);
         if (btn) {
           if (m === mode) {
-            btn.className = "px-3 py-1.5 rounded-xl text-xs font-mono font-bold border border-sky-500/50 bg-sky-950/60 text-sky-300 transition-all";
+            btn.className = `px-3 py-1.5 rounded-xl text-xs font-mono font-bold border transition-all ${cfg.buttonStyle}`;
           } else {
             btn.className = "px-3 py-1.5 rounded-xl text-xs font-mono font-bold border border-slate-800 bg-slate-900 text-slate-300 hover:text-white transition-all";
           }
@@ -2270,14 +2595,51 @@ spec:
 
       const badge = document.getElementById("active-flow-badge");
       if (badge) {
-        if (mode === 'all') badge.innerText = "Simultaneous Production Traffic";
-        if (mode === 'ingress') badge.innerText = "Ingress ➔ Service ➔ Ephemeral Pods (External Traffic)";
-        if (mode === 'heartbeat') badge.innerText = "Kubelet ➔ Master API Server (Node Leases)";
-        if (mode === 'pod2pod') badge.innerText = "Pod-to-Pod CNI Virtual Network (Frontend ➔ DB)";
-        if (mode === 'config') badge.innerText = "ConfigMap & Secret Injection (Control Plane ➔ Pods)";
-        if (mode === 'storage') badge.innerText = "PVC ➔ PV Virtual Disk Storage (Stateful DB Pod I/O)";
-        if (mode === 'controlplane') badge.innerText = "Control Plane Loop (API Server ➔ etcd ➔ Sched ➔ Ctrl)";
-        if (mode === 'cri') badge.innerText = "CRI gRPC ➔ containerd ➔ Pod Sandbox (Pause Container)";
+        badge.innerText = cfg.badgeText;
+      }
+
+      const isoBadge = document.getElementById("traffic-isolation-mode-badge");
+      if (isoBadge) {
+        isoBadge.innerText = cfg.isolationBadge;
+      }
+
+      const hopsCountEl = document.getElementById("traffic-hops-count");
+      if (hopsCountEl) {
+        hopsCountEl.innerText = cfg.hopsCount;
+      }
+
+      const tipEl = document.getElementById("traffic-isolation-tip");
+      if (tipEl) {
+        tipEl.innerText = cfg.tip;
+      }
+
+      const dotEl = document.getElementById("spotlight-indicator-dot");
+      if (dotEl) {
+        if (mode === 'all') {
+          dotEl.className = "w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse";
+        } else {
+          dotEl.className = `w-2.5 h-2.5 rounded-full bg-${cfg.glowColor}-400 animate-ping`;
+        }
+      }
+
+      // Render Step Breadcrumbs
+      const stepsContainer = document.getElementById("traffic-hop-steps");
+      if (stepsContainer && cfg.steps) {
+        let stepsHtml = '';
+        cfg.steps.forEach((step, idx) => {
+          stepsHtml += `
+            <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900/90 border border-slate-800/80 hover:border-slate-700 transition-colors">
+              <span class="w-4 h-4 rounded-full bg-sky-500/20 text-sky-300 flex items-center justify-center text-[10px] font-bold shrink-0">${step.num}</span>
+              <span class="text-white font-bold text-[11px]">${step.title}:</span>
+              <span class="text-slate-400 text-[10.5px]">${step.desc}</span>
+            </div>
+          `;
+          if (idx < cfg.steps.length - 1) {
+            stepsHtml += `<i data-lucide="chevron-right" class="w-3.5 h-3.5 text-slate-600 shrink-0"></i>`;
+          }
+        });
+        stepsContainer.innerHTML = stepsHtml;
+        lucide.createIcons();
       }
 
       updateSvgStreamVisibility(mode);
@@ -2285,75 +2647,63 @@ spec:
     }
 
     function updateSvgStreamVisibility(mode) {
-      const pIngress = document.getElementById("svg-track-ingress-service");
-      const pSvcPods = document.getElementById("svg-track-service-pods");
-      const pktIngress = document.getElementById("svg-packet-ingress-svc");
+      const cfg = TRAFFIC_CONFIGS[mode] || TRAFFIC_CONFIGS.all;
 
-      const pHb1 = document.getElementById("svg-track-heartbeat-w1");
-      const pHb2 = document.getElementById("svg-track-heartbeat-w2");
-      const pHb3 = document.getElementById("svg-track-heartbeat-w3");
-      const pktHb1 = document.getElementById("svg-packet-hb-w1");
-      const pktHb2 = document.getElementById("svg-packet-hb-w2");
-      const pktHb3 = document.getElementById("svg-packet-hb-w3");
-
-      const pP2p = document.getElementById("svg-track-pod2pod");
-      const pktP2p = document.getElementById("svg-packet-p2p");
-
-      const pConfig = document.getElementById("svg-track-config-inject");
-      const pSecret = document.getElementById("svg-track-secret-inject");
-      const pktConfig = document.getElementById("svg-packet-config");
-      const pktSecret = document.getElementById("svg-packet-secret");
-
-      const pStorage = document.getElementById("svg-track-db-storage");
-      const pktStorage = document.getElementById("svg-packet-storage");
-
-      const pCtrl = document.getElementById("svg-track-apiserver-etcd");
-      const pktCtrl = document.getElementById("svg-packet-ctrl");
-
-      const pCri = document.getElementById("svg-track-cri");
-      const pktCri = document.getElementById("svg-packet-cri");
-
-      const allTracks = [pIngress, pSvcPods, pHb1, pHb2, pHb3, pP2p, pConfig, pSecret, pStorage, pCtrl, pCri];
-      const allPackets = [pktIngress, pktHb1, pktHb2, pktHb3, pktP2p, pktConfig, pktSecret, pktStorage, pktCtrl, pktCri];
-
-      if (mode === 'all') {
-        allTracks.forEach(t => { if (t) t.style.opacity = "1"; });
-        allPackets.forEach(p => { if (p) p.style.display = "block"; });
-      } else {
-        // Dim all first
-        allTracks.forEach(t => { if (t) t.style.opacity = "0.15"; });
-        allPackets.forEach(p => { if (p) p.style.display = "none"; });
-
-        if (mode === 'ingress') {
-          if (pIngress) pIngress.style.opacity = "1";
-          if (pSvcPods) pSvcPods.style.opacity = "1";
-          if (pktIngress) pktIngress.style.display = "block";
-        } else if (mode === 'heartbeat') {
-          if (pHb1) pHb1.style.opacity = "1";
-          if (pHb2) pHb2.style.opacity = "0.8";
-          if (pHb3) pHb3.style.opacity = "0.8";
-          if (pktHb1) pktHb1.style.display = "block";
-          if (pktHb2) pktHb2.style.display = "block";
-          if (pktHb3) pktHb3.style.display = "block";
-        } else if (mode === 'pod2pod') {
-          if (pP2p) pP2p.style.opacity = "1";
-          if (pktP2p) pktP2p.style.display = "block";
-        } else if (mode === 'config') {
-          if (pConfig) pConfig.style.opacity = "1";
-          if (pSecret) pSecret.style.opacity = "1";
-          if (pktConfig) pktConfig.style.display = "block";
-          if (pktSecret) pktSecret.style.display = "block";
-        } else if (mode === 'storage') {
-          if (pStorage) pStorage.style.opacity = "1";
-          if (pktStorage) pktStorage.style.display = "block";
-        } else if (mode === 'controlplane') {
-          if (pCtrl) pCtrl.style.opacity = "1";
-          if (pktCtrl) pktCtrl.style.display = "block";
-        } else if (mode === 'cri') {
-          if (pCri) pCri.style.opacity = "1";
-          if (pktCri) pktCri.style.display = "block";
+      // 1. Strict Track Isolation: ONLY selected tracks are visible; all others are display: none
+      ALL_TRACK_IDS.forEach(trackId => {
+        if (trackId === 'svg-track-alert') return; // Managed by toggleProbeFailure
+        const el = document.getElementById(trackId);
+        if (el) {
+          if (cfg.tracks.includes(trackId)) {
+            el.style.display = "inline";
+            el.style.opacity = "1";
+            el.classList.remove("svg-track-hidden");
+            el.classList.add("svg-track-active");
+          } else {
+            el.style.display = "none";
+            el.style.opacity = "0";
+            el.classList.remove("svg-track-active");
+            el.classList.add("svg-track-hidden");
+          }
         }
-      }
+      });
+
+      // 2. Strict Packet Isolation: ONLY selected packets animate; all others are display: none
+      ALL_PACKET_IDS.forEach(packetId => {
+        if (packetId === 'svg-packet-alert') return; // Managed by toggleProbeFailure
+        const el = document.getElementById(packetId);
+        if (el) {
+          if (cfg.packets.includes(packetId)) {
+            el.style.display = "block";
+          } else {
+            el.style.display = "none";
+          }
+        }
+      });
+
+      // 3. Option A Component Spotlight: Active nodes spotlighted, inactive nodes softly dimmed (0.18 opacity)
+      ALL_COMPONENT_IDS.forEach(compId => {
+        const el = document.getElementById(compId);
+        if (el) {
+          el.classList.remove(
+            "spotlight-dimmed", "spotlight-active",
+            "spotlight-active-purple", "spotlight-active-green",
+            "spotlight-active-blue", "spotlight-active-amber",
+            "spotlight-active-cyan", "spotlight-active-indigo"
+          );
+
+          if (mode === 'all') {
+            el.style.opacity = "1";
+            el.style.filter = "none";
+          } else if (cfg.activeComponents.includes(compId)) {
+            el.style.opacity = "1";
+            el.classList.add(`spotlight-active-${cfg.glowColor}`);
+          } else {
+            el.style.opacity = "0.18";
+            el.classList.add("spotlight-dimmed");
+          }
+        }
+      });
     }
 
     function toggleTrafficPlay() {
@@ -2625,6 +2975,7 @@ spec:
     document.addEventListener("DOMContentLoaded", () => {
       lucide.createIcons();
       showComponentDetails('apiserver');
+      setTrafficMode('all');
       runTaintSimulation();
     });
   </script>

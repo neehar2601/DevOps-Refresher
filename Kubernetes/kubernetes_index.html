@@ -202,7 +202,8 @@
           class="px-3 py-1 rounded-md text-amber-300 hover:bg-amber-950/40 border border-amber-500/20 transition-colors">Cluster
           Architecture</a>
         <a href="#core-abstractions"
-          class="px-3 py-1 rounded-md text-indigo-300 hover:bg-indigo-950/40 border border-indigo-500/20 transition-colors">YAML &amp; Core Primitives</a>
+          class="px-3 py-1 rounded-md text-indigo-300 hover:bg-indigo-950/40 border border-indigo-500/20 transition-colors">YAML
+          &amp; Core Primitives</a>
         <a href="#interactive-simulator"
           class="px-3 py-1 rounded-md text-purple-300 hover:bg-purple-950/40 border border-purple-500/20 transition-colors">Self-Healing
           Simulator</a>
@@ -724,13 +725,20 @@
               class="text-xs font-mono font-bold tracking-wider uppercase px-2.5 py-0.5 rounded bg-indigo-500/10 text-indigo-400 border border-indigo-500/30">
               Declarative State Engine
             </span>
-            <span class="text-xs font-mono text-slate-400">metadata • spec • status • Labels • 7 Sequential Manifests</span>
+            <span class="text-xs font-mono text-slate-400">metadata • spec • status • Labels • 7 Sequential
+              Manifests</span>
           </div>
           <h2 class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
             Kubernetes YAML Architecture &amp; Manifest Studio
           </h2>
           <p class="text-slate-300 text-sm sm:text-base mt-2 max-w-4xl leading-relaxed">
-            Everything in Kubernetes is declared in YAML. Master the 4-part schema (<code class="text-indigo-300 font-mono">metadata</code>, <code class="text-emerald-300 font-mono">spec</code>, and K8s auto-managed <code class="text-amber-300 font-mono">status</code>), loose coupling via <code class="text-purple-300 font-mono">labels</code> and <code class="text-purple-300 font-mono">matchLabels</code>, the difference between stateless <strong>Deployments</strong> and stateful <strong>StatefulSets</strong> (with dedicated per-pod storage), and inspect all 7 essential production YAML manifests in execution sequence.
+            Everything in Kubernetes is declared in YAML. Master the 4-part schema (<code
+              class="text-indigo-300 font-mono">metadata</code>, <code class="text-emerald-300 font-mono">spec</code>,
+            and K8s auto-managed <code class="text-amber-300 font-mono">status</code>), loose coupling via <code
+              class="text-purple-300 font-mono">labels</code> and <code
+              class="text-purple-300 font-mono">matchLabels</code>, the difference between stateless
+            <strong>Deployments</strong> and stateful <strong>StatefulSets</strong> (with dedicated per-pod storage),
+            and inspect all 7 essential production YAML manifests in execution sequence.
           </p>
         </div>
         <a href="kubernetes_yaml.html" id="btn-launch-yaml-top"
@@ -752,7 +760,8 @@
             <div class="flex items-center gap-2">
               <span
                 class="px-2.5 py-1 rounded text-xs font-mono font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 flex items-center gap-1.5">
-                <i data-lucide="sparkles" class="w-3.5 h-3.5 text-indigo-400"></i> DEDICATED DECLARATIVE YAML &amp; MANIFEST STUDIO
+                <i data-lucide="sparkles" class="w-3.5 h-3.5 text-indigo-400"></i> DEDICATED DECLARATIVE YAML &amp;
+                MANIFEST STUDIO
               </span>
               <span class="text-xs text-slate-400 font-mono">Deployments • StatefulSets • Services • PV/PVC • HPA</span>
             </div>
@@ -762,7 +771,12 @@
             </h3>
 
             <p class="text-slate-300 text-sm leading-relaxed">
-              Explore the dedicated full-screen YAML studio. Features detailed interactive tabs for all 7 sequential production templates (<code class="text-white">ConfigMap &amp; Secret</code>, <code class="text-white">PV/PVC</code>, <code class="text-white">Deployment</code>, <code class="text-white">StatefulSet</code>, <code class="text-white">Service</code>, <code class="text-white">Ingress</code>, <code class="text-white">HPA</code>), key fields decoded, the autonomous reconciliation loop visualizer, and side-by-side cattle vs pet comparisons.
+              Explore the dedicated full-screen YAML studio. Features detailed interactive tabs for all 7 sequential
+              production templates (<code class="text-white">ConfigMap &amp; Secret</code>, <code
+                class="text-white">PV/PVC</code>, <code class="text-white">Deployment</code>, <code
+                class="text-white">StatefulSet</code>, <code class="text-white">Service</code>, <code
+                class="text-white">Ingress</code>, <code class="text-white">HPA</code>), key fields decoded, the
+              autonomous reconciliation loop visualizer, and side-by-side cattle vs pet comparisons.
             </p>
           </div>
 
@@ -779,28 +793,32 @@
             <span class="text-sky-400 font-bold flex items-center gap-1.5">
               <i data-lucide="file-text" class="w-4 h-4"></i> Schema Anatomy
             </span>
-            <p class="text-slate-400 text-[11px]">metadata, spec (desired) vs status (K8s auto-managed live reality).</p>
+            <p class="text-slate-400 text-[11px]">metadata, spec (desired) vs status (K8s auto-managed live reality).
+            </p>
           </div>
 
           <div class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800 space-y-1">
             <span class="text-purple-400 font-bold flex items-center gap-1.5">
               <i data-lucide="tag" class="w-4 h-4"></i> labels &amp; matchLabels
             </span>
-            <p class="text-slate-400 text-[11px]">3-way decoupled selector glue connecting Pods, Controllers &amp; Services.</p>
+            <p class="text-slate-400 text-[11px]">3-way decoupled selector glue connecting Pods, Controllers &amp;
+              Services.</p>
           </div>
 
           <div class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800 space-y-1">
             <span class="text-amber-400 font-bold flex items-center gap-1.5">
               <i data-lucide="database" class="w-4 h-4"></i> StatefulSet Storage
             </span>
-            <p class="text-slate-400 text-[11px]">volumeClaimTemplates ensures databases always rebind to their exact disks.</p>
+            <p class="text-slate-400 text-[11px]">volumeClaimTemplates ensures databases always rebind to their exact
+              disks.</p>
           </div>
 
           <div class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800 space-y-1">
             <span class="text-emerald-400 font-bold flex items-center gap-1.5">
               <i data-lucide="terminal" class="w-4 h-4"></i> 7 Sequential YAMLs
             </span>
-            <p class="text-slate-400 text-[11px]">Interactive code studio covering the full application deployment order.</p>
+            <p class="text-slate-400 text-[11px]">Interactive code studio covering the full application deployment
+              order.</p>
           </div>
         </div>
       </div>
@@ -999,7 +1017,7 @@
       renderQuizQuestion();
     });
 
-    
+
     // ── 1. Deployment Evolution Data & Switcher ──────────────────
     const evoData = {
       1: {
