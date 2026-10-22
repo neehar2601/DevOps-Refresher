@@ -820,11 +820,11 @@
 
               <!-- PVC (PersistentVolumeClaim) - Storage Request Ticket on Right -->
               <g id="svg-node-pvc" class="svg-node-hover svg-node-element" onclick="showComponentDetails('pvc')">
-                <rect x="735" y="555" width="340" height="85" rx="12" fill="#2e1065" stroke="#c084fc" stroke-width="1.8" />
-                <text x="750" y="578" fill="#e9d5ff" font-size="12" font-weight="bold">PVC: db-data-pvc (Storage Ticket)</text>
-                <text x="750" y="595" fill="#d8b4fe" font-size="9">Claim: 50Gi • Access: ReadWriteOnce (RWO)</text>
+                <rect x="735" y="555" width="340" height="88" rx="12" fill="#2e1065" stroke="#c084fc" stroke-width="1.8" />
+                <text x="750" y="578" fill="#e9d5ff" font-size="11.5" font-weight="bold">PVC: db-data-pvc (Storage Ticket)</text>
+                <text x="750" y="595" fill="#d8b4fe" font-size="8.5">Claim: 50Gi • Access: ReadWriteOnce (RWO)</text>
                 <text x="750" y="611" fill="#c084fc" font-size="8.5">Status: Bound to PV pv-ssd-50gb</text>
-                <text x="750" y="627" fill="#f5d0fe" font-size="8 font-weight="bold"">Survives Pod Restarts • Re-binds to new DB Pod!</text>
+                <text x="750" y="627" fill="#f5d0fe" font-size="8" font-weight="bold">Survives Pod Restarts • Re-binds to new DB Pod!</text>
               </g>
 
               <!-- ── TIER 6: STORAGE INFRASTRUCTURE & PERSISTENT VOLUME (PV) ── -->
@@ -832,19 +832,19 @@
               <g id="svg-node-pv-callout" onclick="showComponentDetails('pv')" class="svg-node-hover svg-node-element">
                 <rect x="25" y="652" width="690" height="92" rx="12" fill="#022c22" stroke="#10b981" stroke-width="1.5" />
                 <text x="40" y="675" fill="#34d399" font-size="11.5" font-weight="bold">DATA PERSISTENCE &amp; POD LIFECYCLE DECOUPLING</text>
-                <text x="40" y="693" fill="#a7f3d0" font-size="9">• When DB Pod restarts, ephemeral container filesystem is wiped, but PVC reattaches to PV disk!</text>
+                <text x="40" y="693" fill="#a7f3d0" font-size="8.5">• When DB Pod restarts, ephemeral container filesystem is wiped, but PVC reattaches to PV disk!</text>
                 <text x="40" y="709" fill="#6ee7b7" font-size="8.5">• Frontend Pod gets DB URL from ConfigMap &amp; DB credentials from Secret without hardcoding.</text>
-                <rect x="40" y="718" width="660" height="18" rx="3" fill="#064e3b" />
-                <text x="50" y="731" fill="#fef08a" font-size="8 font-weight="bold"">⚠️ GOLDEN RULE: Kubernetes does NOT handle data persistence — user/admin manages disks &amp; backups!</text>
+                <rect x="40" y="718" width="660" height="20" rx="4" fill="#064e3b" stroke="#047857" stroke-width="0.8" />
+                <text x="50" y="732" fill="#fef08a" font-size="8" font-weight="bold">⚠️ GOLDEN RULE: Kubernetes does NOT handle data persistence — user/admin manages disks &amp; backups!</text>
               </g>
 
               <!-- PersistentVolume (PV) - Virtual Hard Disk on Right -->
               <g id="svg-node-pv" class="svg-node-hover svg-node-element" onclick="showComponentDetails('pv')">
                 <rect x="735" y="652" width="340" height="92" rx="12" fill="#1e1b4b" stroke="#818cf8" stroke-width="2" />
-                <text x="750" y="675" fill="#c7d2fe" font-size="12" font-weight="bold">PERSISTENT VOLUME: pv-ssd-50gb</text>
-                <text x="750" y="693" fill="#a5b4fc" font-size="9">Virtual Hard Disk (AWS EBS / NVMe SSD / NFS)</text>
+                <text x="750" y="675" fill="#c7d2fe" font-size="11.5" font-weight="bold">PERSISTENT VOLUME: pv-ssd-50gb</text>
+                <text x="750" y="693" fill="#a5b4fc" font-size="8.5">Virtual Hard Disk (AWS EBS / NVMe SSD / NFS)</text>
                 <text x="750" y="709" fill="#818cf8" font-size="8.5">Capacity: 50Gi • ReclaimPolicy: Retain</text>
-                <text x="750" y="727" fill="#67e8f9" font-size="8 font-weight="bold"">CSI storage driver mounts to Worker 3 • Independent of Pod!</text>
+                <text x="750" y="727" fill="#67e8f9" font-size="8" font-weight="bold">CSI Driver mounts to Worker 3 • Independent of Pod!</text>
               </g>
 
               <!-- ── DYNAMIC ANIMATED VECTOR TRAFFIC PATHS & PACKETS ── -->
