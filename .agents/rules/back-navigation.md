@@ -8,7 +8,7 @@ Whenever you add a link to navigate from one child page to another (cross-linkin
 When adding an `<a>` tag that links to another child page, append the `?ref=<page_id>` query parameter to the URL.
 The `<page_id>` should be a short identifier for the current page (e.g., `fs` for filesystem, `pkg` for package management, `net` for networking).
 
-Example:
+Example :
 ```html
 <a href="linux_commands.html?ref=fs#sec-file-ops">View Commands</a>
 ```
