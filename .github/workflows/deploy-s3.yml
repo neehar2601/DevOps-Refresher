@@ -57,7 +57,7 @@ jobs:
     # No continue-on-error → test failures BLOCK the pipeline
 
     env:
-      BASE_URL: https://devops-learner.s3.us-east-2.amazonaws.com
+      BASE_URL: https://devopslearner-testing.s3.eu-north-1.amazonaws.com
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
     steps:
